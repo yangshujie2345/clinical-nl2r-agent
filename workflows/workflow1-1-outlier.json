@@ -2,6 +2,22 @@
   "nodes": [
     {
       "parameters": {
+        "options": {
+          "responseMode": "responseNodes"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -48,
+        608
+      ],
+      "id": "1fae910b-8396-4b45-b48d-d84572fe2e77",
+      "name": "When chat message received",
+      "webhookId": "d0568b5d-2915-473e-a0b0-49a7827be4e0"
+    },
+    {
+      "parameters": {
         "assignments": {
           "assignments": [
             {
@@ -314,6 +330,17 @@
     }
   ],
   "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Read Files1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Edit Fields1": {
       "main": [
         [
