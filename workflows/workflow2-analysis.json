@@ -1,0 +1,838 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1680,
+        96
+      ],
+      "id": "b1e0fe3b-1e5a-4cd4-bc4b-9ffef4f703cc",
+      "name": "Simple Memory2"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        944,
+        16
+      ],
+      "id": "59b2016c-d7e7-499f-836e-588d75c1dd6e",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5f4853d9-0d46-40d9-a6ca-fcdd91c1e26b",
+              "name": "columns",
+              "value": "={{ $json.columns }}",
+              "type": "array"
+            },
+            {
+              "id": "ccf9f7f8-01f6-4814-bf31-79dec1ec4c45",
+              "name": "chatInput",
+              "value": "={{ $json.chatInput }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1088,
+        16
+      ],
+      "id": "3a0f58a8-0156-4f23-bd0c-c2bf68033ae1",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        656,
+        -128
+      ],
+      "id": "e3778c95-f0d8-4c20-b6c5-1e2f382736b7",
+      "name": "Extract from File1"
+    },
+    {
+      "parameters": {
+        "model": "deepseek-reasoner",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        1968,
+        176
+      ],
+      "id": "fb840a7b-0872-4d37-b072-304e13beee01",
+      "name": "DeepSeek Chat Model5",
+      "credentials": {
+        "deepSeekApi": {
+          "id": "HwPBXsEcw2nQ9ao3",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "command": "=Rscript /data/r_script.R"
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        2720,
+        0
+      ],
+      "id": "e2cbc48b-239b-4a47-969a-54febde22daf",
+      "name": "Execute Command"
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "cleanedCode",
+        "options": {
+          "fileName": "r_script"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        2416,
+        0
+      ],
+      "id": "d26ba673-d892-475b-9e53-071df68166fc",
+      "name": "Convert to File2"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "n8ntest",
+          "mode": "list",
+          "cachedResultName": "n8ntest"
+        },
+        "embeddingBatchSize": 1000,
+        "options": {
+          "pineconeNamespace": "001"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        -96,
+        -128
+      ],
+      "id": "ef993e1c-843e-41e1-8830-def2d69bbff0",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "Y9OVYldtWNDSo9eR",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-large",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -96,
+        48
+      ],
+      "id": "0efc14fd-f887-4c91-8296-6a0d98cbaaa3",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "lVtqpwBzwLPPd0hc",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "file",
+                "value": "={{ $('Read/Write Files from Disk4').item.json.fileName }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        32,
+        48
+      ],
+      "id": "400c8699-51da-43f9-8530-edaa9c5a509a",
+      "name": "Default Data Loader1"
+    },
+    {
+      "parameters": {
+        "chunkSize": 2500,
+        "chunkOverlap": 500,
+        "options": {
+          "splitCode": "markdown"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        32,
+        224
+      ],
+      "id": "a25331fe-852e-47f3-9ba7-8e642a743c06",
+      "name": "Recursive Character Text Splitter1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        -128
+      ],
+      "id": "cf5d9b42-e97c-4ac6-9123-a40892801047",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "fileSelector": ".../.n8n-files/pinecone/XXX.md",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        -256,
+        -128
+      ],
+      "id": "dc56d390-fc2e-4730-9219-3b3101f1588f",
+      "name": "Read/Write Files from Disk4"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1824,
+        0
+      ],
+      "id": "37f8b6d6-f26b-4b9d-a2c9-5f22242aea7a",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        2064,
+        256
+      ],
+      "id": "b9df2d39-c9e3-4dfb-94ce-b10545b47ba5",
+      "name": "Simple Memory1"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "必须检索database后回答问题",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "n8ntest",
+          "mode": "list",
+          "cachedResultName": "n8ntest"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        1424,
+        80
+      ],
+      "id": "2d0319a6-2aa9-4b2c-957b-6cbc011c4c93",
+      "name": "Pinecone Vector Store2",
+      "credentials": {
+        "pineconeApi": {
+          "id": "Y9OVYldtWNDSo9eR",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "必须检索database后回答问题",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "n8ntest",
+          "mode": "list",
+          "cachedResultName": "n8ntest"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        2176,
+        160
+      ],
+      "id": "ac868b55-127b-41a8-bc34-371cf59858fd",
+      "name": "Pinecone Vector Store3",
+      "credentials": {
+        "pineconeApi": {
+          "id": "Y9OVYldtWNDSo9eR",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// --- Configuration ---\nconst MAX_ROWS_TO_SCAN = 1000; // Maximum number of rows to scan, balancing accuracy against performance\nconst MAX_CATEGORICAL_UNIQUE_COUNT = 50; // Categorical variables with more unique values than this skip the detailed frequency distribution\n\n// --- Helper functions ---\n\n/**\n * Detects common boolean-like strings (both Chinese and English)\n */\nfunction isBooleanString(trimmedValue) {\n    if (trimmedValue === '') return false;\n    const lower = trimmedValue.toLowerCase();\n    const trueValues = [\n        'true', 'yes', '1', 'on', 'y', 't', '是', '真', 'ok',\n        'enable', 'enabled', 'active', 'activated'\n    ];\n    const falseValues = [\n        'false', 'no', '0', 'off', 'n', 'f', '否', '假', 'cancel',\n        'disable', 'disabled', 'inactive', 'deactivated'\n    ];\n    return trueValues.includes(lower) || falseValues.includes(lower);\n}\n\n/**\n * Detects common date/time formats\n */\nfunction isDateString(trimmedValue) {\n    const dateRegex = [\n        /^\\d{4}[-/]\\d{1,2}[-/]\\d{1,2}(?:\\s\\d{1,2}:\\d{1,2}(?::\\d{1,2}(?:\\.\\d+)?)\\s?[ap]m?)?$/i,\n        /^\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4}(?:\\s\\d{1,2}:\\d{1,2}(?::\\d{1,2}(?:\\.\\d+)?)\\s?[ap]m?)?$/i,\n        /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z?$/i,\n        /^\\d{1,2}\\s[a-z]{3}\\s\\d{4}$/i\n    ];\n\n    if (trimmedValue.length < 6 || trimmedValue.length > 35) return false;\n    \n    const date = new Date(trimmedValue);\n    if (!isNaN(date) && date.getFullYear() > 1900 && date.getFullYear() < 2100) {\n        if (!(/^\\d+(\\.\\d+)?$/.test(trimmedValue))) {\n             return true;\n        }\n    }\n\n    return dateRegex.some(regex => regex.test(trimmedValue));\n}\n\n/**\n * Checks whether a value counts as missing\n */\nfunction isMissingValue(value) {\n    if (value === null || value === undefined) return true;\n    if (typeof value === 'string') {\n        const trimmed = value.trim().toLowerCase();\n        const missingPatterns = [\n            'na', 'n/a', 'null', 'none', 'missing', 'unknown',\n            '', ' ', '.', '...', '-', '--', '???'\n        ];\n        return missingPatterns.includes(trimmed);\n    }\n    return false;\n}\n\n/**\n * Determines the data type of a single value precisely, with enhanced boolean and date detection\n */\nfunction getDataType(value) {\n    if (isMissingValue(value)) {\n        return 'null';\n    }\n    if (typeof value === 'boolean') {\n        return 'boolean';\n    }\n    if (typeof value === 'number') {\n        return Number.isInteger(value) ? 'integer' : 'number';\n    }\n    if (typeof value === 'string') {\n        const trimmed = value.trim();\n        if (trimmed === '') return 'null';\n\n        if (isBooleanString(trimmed)) {\n            return 'boolean';\n        }\n\n        if (isDateString(trimmed)) {\n            return 'date';\n        }\n\n        if (/^-?\\d+$/.test(trimmed)) {\n            const num = parseInt(trimmed, 10);\n            if (num >= Number.MIN_SAFE_INTEGER && num <= Number.MAX_SAFE_INTEGER) {\n                return 'integer';\n            }\n        }\n\n        if (/^-?\\d+\\.\\d+$/.test(trimmed) || /^-?\\d+\\.?$/.test(trimmed) || /^-?\\.\\d+$/.test(trimmed)) {\n            const num = parseFloat(trimmed);\n            if (!isNaN(num) && isFinite(num)) {\n                return 'number';\n            }\n        }\n\n        return 'string';\n    }\n    if (Array.isArray(value)) {\n        return 'array';\n    }\n    return 'object';\n}\n\n/**\n * Checks whether all values in a column are 0 or 1\n */\nfunction isBinaryBooleanColumn(values) {\n    if (values.length === 0) return false;\n\n    return values.every(value => {\n        if (isMissingValue(value)) return true;\n        if (typeof value === 'number') {\n            return value === 0 || value === 1;\n        }\n        if (typeof value === 'string') {\n            const trimmed = value.trim();\n            const lower = trimmed.toLowerCase();\n            return lower === '0' || lower === '1' || isBooleanString(trimmed);\n        }\n        if (typeof value === 'boolean') {\n            return true;\n        }\n        return false;\n    });\n}\n\n/**\n * Promotes a data type according to the type precedence\n */\nfunction promoteType(currentType, newType) {\n    const typePrecedence = ['null', 'boolean', 'date', 'integer', 'number', 'string', 'mixed'];\n\n    if (newType === 'array' || newType === 'object') {\n        return 'mixed';\n    }\n\n    if (currentType === 'mixed') {\n        return 'mixed';\n    }\n\n    const currentIndex = typePrecedence.indexOf(currentType);\n    const newIndex = typePrecedence.indexOf(newType);\n\n    if (currentIndex === -1 || newIndex === -1) {\n        return 'mixed';\n    }\n\n    if ((currentType === 'integer' && newType === 'number') ||\n        (currentType === 'number' && newType === 'integer')) {\n        return 'number';\n    }\n    if ((currentType === 'date' && newType === 'number') ||\n        (currentType === 'number' && newType === 'date')) {\n        return 'string';\n    }\n    \n    return typePrecedence[Math.max(currentIndex, newIndex)];\n}\n\n/**\n * Detects whether a column is a biochemical marker or clinical measurement - extended version\n */\nfunction isClinicalBiomarker(columnName) {\n    const lowerName = columnName.toLowerCase();\n    \n    // Extended keyword library for biochemical markers\n    const biomarkerKeywords = [\n        // Liver function\n        'alanine', 'aminotransferase', 'aspartate', 'phosphatase', 'glutamyl',\n        'bilirubin', 'alt', 'ast', 'ggt', 'alp', 'ldh',\n        \n        // Blood lipids\n        'cholesterol', 'triglycerides', 'ldl', 'hdl', 'vldl',\n        'total_cholesterol', 'hdl_cholesterol', 'ldl_cholesterol',\n        \n        // Kidney function\n        'creatinine', 'bun', 'urea', 'uric_acid', 'egfr',\n        \n        // Glucose-related\n        'glucose', 'plasma_glucose', 'blood_glucose', 'fasting_glucose',\n        'hba1c', 'insulin', 'c_peptide', 'homa',\n        \n        // Proteins\n        'protein', 'albumin', 'globulin', 'prealbumin',\n        \n        // Electrolytes\n        'sodium', 'potassium', 'chloride', 'calcium', 'phosphate', 'magnesium',\n        \n        // Complete blood count\n        'wbc', 'rbc', 'hemoglobin', 'hematocrit', 'platelet', 'mcv', 'mch', 'mchc',\n        \n        // Inflammatory markers\n        'crp', 'esr', 'ferritin', 'transferrin',\n        \n        // Other biochemical markers\n        'iron', 'vitamin', 'hormone', 'cortisol', 'testosterone',\n        'thyroid', 'tsh', 't3', 't4', 'fibrinogen'\n    ];\n    \n    // Check whether any biochemical marker keyword is present\n    const hasBiomarkerKeyword = biomarkerKeywords.some(keyword => \n        lowerName.includes(keyword) || lowerName.replace(/_/g, '').includes(keyword.replace(/_/g, ''))\n    );\n    \n    // Specific patterns for common biochemical markers\n    const biomarkerPatterns = [\n        /^(second_)?plasma_glucose$/i,\n        /^(hdl|ldl|vldl)_cholesterol$/i,\n        /^(total_)?cholesterol$/i,\n        /^(alanine|aspartate)_aminotransferase$/i,\n        /^maf[_-]?5$/i,\n        /^crp$/i,\n        /^hba1c$/i\n    ];\n    \n    const matchesPattern = biomarkerPatterns.some(pattern => pattern.test(lowerName));\n    \n    return hasBiomarkerKeyword || matchesPattern;\n}\n\n/**\n * Detects whether a column is an identifier (ID) - strict version\n */\nfunction isIdentifierColumn(columnName, dataType, samples, totalRows, distinctValues) {\n    const lowerColName = columnName.toLowerCase();\n    const validSamples = samples.filter(v => !isMissingValue(v));\n    const uniqueRatio = validSamples.length > 0 ? distinctValues / validSamples.length : 0;\n    \n    // Biochemical markers are never treated as identifiers\n    if (isClinicalBiomarker(columnName)) {\n        return false;\n    }\n    \n    // Strict keyword list - only the clearest identifiers are kept\n    const idKeywords = [\n        '^id$', '^subject_id$', '^patient_id$', '^participant_id$',\n        '^seqn$', '^seqno$', '^record_id$', '^study_id$'\n    ];\n    \n    const hasExplicitIdKeyword = idKeywords.some(pattern => {\n        const regex = new RegExp(pattern, 'i');\n        return regex.test(lowerColName);\n    });\n    \n    // New rule: an identifier can only arise in two situations\n    // 1. An explicit keyword is present and the unique-value ratio is extremely high\n    if (hasExplicitIdKeyword && uniqueRatio > 0.99) {\n        return true;\n    }\n    \n    // 2. The number of unique values must equal the number of rows (fully unique), and the type must be mixed or integer\n    const isExactlyUnique = distinctValues === totalRows;\n    const allowedTypes = ['mixed', 'integer'];\n    \n    if (isExactlyUnique && allowedTypes.includes(dataType)) {\n        // Extra check: rule out any column that might hold numeric measurement data\n        if (dataType === 'integer') {\n            // Inspect the value distribution; a reasonable and continuous range suggests real data rather than an ID\n            const numericValues = validSamples.map(v => parseFloat(v)).filter(v => !isNaN(v));\n            if (numericValues.length > 0) {\n                const mean = numericValues.reduce((a, b) => a + b, 0) / numericValues.length;\n                const std = Math.sqrt(numericValues.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / numericValues.length);\n                const cv = std / mean; // Coefficient of variation\n                \n                // A very small CV (values tightly clustered) suggests an encoding rather than a real ID\n                if (cv < 0.1) {\n                    return false;\n                }\n            }\n        }\n        return true;\n    }\n    \n    return false;\n}\n\n/**\n * Detects ordinal variables (ordered categorical variables)\n */\nfunction isLikelyOrdinalVariable(columnName, samples, dataType) {\n    if (dataType !== 'string' && dataType !== 'integer') return false;\n\n    const lowerName = columnName.toLowerCase();\n    const validSamples = samples.filter(v => !isMissingValue(v));\n    if (validSamples.length === 0) return false;\n\n    const ordinalKeywords = [\n        'stage', 'grade', 'level', 'degree', 'class', 'phase',\n        'severity', 'intensity', 'score', 'scale', 'rank', 'staging', 'grading'\n    ];\n    const nominalKeywords = [\n        'type', 'category', 'group', 'subtype', 'classification', 'stratification'\n    ];\n\n    const hasOrdinalKeyword = ordinalKeywords.some(keyword => lowerName.includes(keyword));\n    const hasNominalKeyword = nominalKeywords.some(keyword => lowerName.includes(keyword));\n\n    const uniqueValues = [...new Set(validSamples.map(v => v.toString().toLowerCase().trim()))];\n    \n    // Medical scoring system detection\n    const medicalOrdinalPatterns = {\n        'ecog': /^[0-4]$/,\n        'karnofsky': /^(100|90|80|70|60|50|40|30|20|10)$/,\n        'who_performance': /^[0-4]$/,\n        'child_pugh': /^[abc]$/i,\n        'nyha': /^[i]+$/i,\n        'mrs': /^[0-6]$/,\n        'sofa': /^\\d{1,2}$/,\n        'qsofa': /^[0-3]$/,\n        'gcs': /^([3-9]|1[0-5])$/\n    };\n    \n    const matchedSystem = Object.keys(medicalOrdinalPatterns).find(system =>\n        lowerName.includes(system) &&\n        uniqueValues.every(value => medicalOrdinalPatterns[system].test(value))\n    );\n\n    if (matchedSystem) {\n        return { isOrdinal: true, system: matchedSystem, confidence: 'high' };\n    }\n\n    if (hasNominalKeyword && !hasOrdinalKeyword) {\n        return { isOrdinal: false, system: null, confidence: 'low' };\n    }\n\n    const ordinalPatterns = [\n        /^[1-5]$|^[i]+$|^[i vxldcm]+$/i,\n        /^(low|medium|high)$/i,\n        /^(mild|moderate|severe)$/i,\n        /^(minimal|mild|moderate|severe|critical)$/i,\n        /^(stage [i]+)$/i,\n        /^(grade [1-4])$/i,\n        /^(class [i]+)$/i,\n        /^(none|mild|moderate|severe)$/i,\n        /^(absent|mild|moderate|severe)$/i,\n        /^(normal|mild|moderate|severe)$/i\n    ];\n    \n    const hasOrdinalPattern = ordinalPatterns.some(pattern => \n        uniqueValues.some(value => pattern.test(value))\n    );\n    \n    const isOrdinal = (hasOrdinalKeyword || hasOrdinalPattern) && uniqueValues.length >= 2 && uniqueValues.length <= 10;\n\n    return {\n        isOrdinal: isOrdinal,\n        system: isOrdinal ? 'Generic Ordinal Scale' : null,\n        confidence: isOrdinal ? 'medium' : 'low'\n    };\n}\n\n/**\n * Returns the likely order of an ordinal variable - new helper\n */\nfunction inferOrdinalOrder(uniqueValues) {\n    const sortedValues = [...uniqueValues].sort();\n    \n    const predefinedOrders = {\n        '1,2,3,4,5': ['1', '2', '3', '4', '5'],\n        'i,ii,iii,iv,v': ['i', 'ii', 'iii', 'iv', 'v'],\n        'mild,moderate,severe': ['mild', 'moderate', 'severe'],\n        'low,medium,high': ['low', 'medium', 'high'],\n        'minimal,mild,moderate,severe,critical': ['minimal', 'mild', 'moderate', 'severe', 'critical']\n    };\n    \n    const valueString = sortedValues.join(',').toLowerCase();\n    const matchedOrder = Object.keys(predefinedOrders).find(order =>\n        order === valueString\n    );\n    \n    return matchedOrder ? predefinedOrders[matchedOrder] : sortedValues;\n}\n\n/**\n * Infers the medical category - optimized version\n */\nfunction getMedicalCategory(columnName, dataType, samples, totalRows) {\n    const validSamples = samples.filter(v => !isMissingValue(v));\n    const distinctValues = new Set(validSamples.map(v => v.toString().trim())).size;\n    const lowerColName = columnName.toLowerCase();\n    \n    // 1. Biochemical markers first - return continuous directly\n    if (isClinicalBiomarker(columnName)) {\n        return 'continuous';\n    }\n    \n    // 2. Identifier detection - uses the new rules\n    if (isIdentifierColumn(columnName, dataType, samples, totalRows, distinctValues)) {\n        return 'identifier';\n    }\n    \n    // 3. Ordinal variable detection\n    const ordinalCheck = isLikelyOrdinalVariable(columnName, samples, dataType);\n    if (ordinalCheck.isOrdinal) {\n        return 'ordinal';\n    }\n    \n    // 4. Explicit types\n    if (dataType === 'number') {\n        return 'continuous';\n    }\n    if (dataType === 'date') {\n        return 'date_time';\n    }\n    \n    // 5. Booleans and string categories\n    if (dataType === 'boolean') {\n        return 'categorical';\n    }\n    \n    // 6. Handle the integer type\n    if (dataType === 'integer') {\n        const medicalScales = ['score', 'scale', 'index', 'rating', 'grade', 'stage'];\n        const hasMedicalScale = medicalScales.some(scale => lowerColName.includes(scale));\n        \n        if (hasMedicalScale) {\n            return 'ordinal';\n        }\n        \n        // Numeric biochemical markers already returned continuous in step 1\n        if (distinctValues <= 10) { \n            return 'categorical';\n        }\n        return 'continuous';\n    }\n    \n    // 7. Strings and other types\n    if (dataType === 'string' || dataType === 'mixed') {\n        if (distinctValues <= 5) {\n            const ordinalPatterns = ['stage', 'grade', 'class', 'phase'];\n            if (ordinalPatterns.some(p => lowerColName.includes(p))) {\n                return 'ordinal';\n            }\n        }\n        return 'categorical';\n    }\n    \n    return 'categorical';\n}\n\n/**\n * Approximation of the standard normal cumulative distribution function\n */\nfunction normalCDF(x) {\n    const t = 1 / (1 + 0.2316419 * Math.abs(x));\n    const d = 0.3989423 * Math.exp(-x * x / 2);\n    let p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));\n    if (x > 0) p = 1 - p;\n    return p;\n}\n\n/**\n * Computes skewness and kurtosis\n */\nfunction calculateSkewnessKurtosis(values) {\n    const n = values.length;\n    if (n < 3) return { skewness: 0, kurtosis: 0, valid: false };\n\n    const mean = values.reduce((a, b) => a + b, 0) / n;\n    const m2 = values.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / n;\n    const m3 = values.reduce((a, b) => a + Math.pow(b - mean, 3), 0) / n;\n    const m4 = values.reduce((a, b) => a + Math.pow(b - mean, 4), 0) / n;\n\n    if (m2 === 0) return { skewness: 0, kurtosis: 0, valid: false };\n\n    const skewness = m3 / Math.pow(m2, 1.5);\n    const kurtosis = m4 / Math.pow(m2, 2) - 3;\n\n    return {\n        skewness: skewness,\n        kurtosis: kurtosis,\n        valid: true\n    };\n}\n\n/**\n * Quantile-based normality assessment\n */\nfunction assessQuantileNormality(sortedValues) {\n    const n = sortedValues.length;\n    if (n < 10) return { isNormal: true, confidence: 'low', reason: 'Sample size too small' };\n\n    const mean = sortedValues.reduce((a, b) => a + b, 0) / n;\n    const std = Math.sqrt(sortedValues.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / n);\n\n    const q25 = sortedValues[Math.floor(n * 0.25)];\n    const q75 = sortedValues[Math.floor(n * 0.75)];\n    const iqr = q75 - q25;\n    \n    const iqrRatio = iqr / std;\n    const iqrNormal = Math.abs(iqrRatio - 1.34898) < 0.5;\n\n    const q50 = sortedValues[Math.floor(n * 0.5)];\n    const leftSpread = q50 - q25;\n    const rightSpread = q75 - q50;\n    const symmetryRatio = leftSpread / rightSpread;\n    const symmetric = symmetryRatio > 0.67 && symmetryRatio < 1.5;\n\n    return {\n        isNormal: iqrNormal && symmetric,\n        confidence: iqrNormal && symmetric ? 'medium' : 'low',\n        iqrRatio: iqrRatio,\n        symmetryRatio: symmetryRatio,\n        reasons: [\n            iqrNormal ? null : `IQR/SD ratio out of range: ${iqrRatio.toFixed(3)} (expected: 1.349)`,\n            symmetric ? null : `Quantiles asymmetric: left spread / right spread = ${symmetryRatio.toFixed(3)}`\n        ].filter(Boolean)\n    };\n}\n\n/**\n * Fast Shapiro-Wilk test approximation\n */\nfunction fastShapiroWilkApproximation(sortedValues) {\n    const n = sortedValues.length;\n    if (n < 3 || n > 5000) {\n        return { w: 1.0, pValue: 1.0, valid: false };\n    }\n\n    const mean = sortedValues.reduce((a, b) => a + b, 0) / n;\n    const ss = sortedValues.reduce((a, b) => a + Math.pow(b - mean, 2), 0);\n    const sqrtSS = Math.sqrt(ss);\n    \n    if (sqrtSS === 0) return { w: 1.0, pValue: 1.0, valid: false };\n\n    let numerator = 0;\n    for (let i = 0; i < Math.floor(n / 2); i++) {\n        numerator += (sortedValues[n - 1 - i] - sortedValues[i]);\n    }\n\n    const w = Math.pow(numerator / sqrtSS, 2);\n\n    let pValue;\n    if (n <= 50) {\n        pValue = 1 - Math.pow(1 - w, n / 10);\n    } else {\n        pValue = 1 - Math.pow(1 - w, n / 20);\n    }\n\n    return {\n        w: w,\n        pValue: Math.max(0, Math.min(1, pValue)),\n        valid: true,\n        method: 'Shapiro-Wilk'\n    };\n}\n\n/**\n * Minimal KS test\n */\nfunction minimalistKSTest(sortedValues) {\n    const n = sortedValues.length;\n    if (n < 5) return { d: 0, pValue: 1.0, valid: false };\n\n    const mean = sortedValues.reduce((a, b) => a + b, 0) / n;\n    const std = Math.sqrt(sortedValues.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / n);\n    \n    if (std === 0) return { d: 0, pValue: 1.0, valid: false };\n\n    let d = 0;\n    for (let i = 0; i < Math.min(n, 100); i++) { \n        const idx = Math.floor(i * n / 100);\n        const z = (sortedValues[idx] - mean) / std;\n        const empirical = (idx + 1) / n;\n        const theoretical = normalCDF(z);\n        const diff = Math.abs(empirical - theoretical);\n        d = Math.max(d, diff);\n    }\n\n    const pValue = 2 * Math.exp(-2 * n * d * d);\n\n    return {\n        d: d,\n        pValue: Math.max(0, Math.min(1, pValue)),\n        valid: true,\n        method: 'Kolmogorov-Smirnov'\n    };\n}\n\n/**\n * Comprehensive normality assessment\n */\nfunction assessNormalityComprehensive(values, totalDatasetSize) {\n    const validValues = values.filter(v => !isMissingValue(v));\n    const n = validValues.length;\n    \n    if (n < 8) {\n        return {\n            normalDistribution: 'Insufficient sample size',\n            confidence: 'Undetermined',\n            testUsed: 'N/A',\n            pValue: null,\n            statistics: null,\n            recommendations: ['Sample size too small (<8); a reliable normality test cannot be performed']\n        };\n    }\n\n    const sortedValues = validValues.map(v => parseFloat(v)).sort((a, b) => a - b);\n\n    let normalityTest;\n    if (n <= 5000) {\n        normalityTest = fastShapiroWilkApproximation(sortedValues);\n    } else {\n        normalityTest = minimalistKSTest(sortedValues);\n    }\n\n    const moments = calculateSkewnessKurtosis(sortedValues);\n    const quantileAssessment = assessQuantileNormality(sortedValues);\n\n    const alpha = 0.05;\n    const testPassed = normalityTest.valid && normalityTest.pValue > alpha;\n    \n    const skewnessNormalDefault = moments.valid && Math.abs(moments.skewness) < 2;\n    const kurtosisNormalDefault = moments.valid && Math.abs(moments.kurtosis) < 4;\n    \n    const skewnessNormalStrict = moments.valid && Math.abs(moments.skewness) < 1.0;\n    const kurtosisNormalStrict = moments.valid && Math.abs(moments.kurtosis) < 2.0;\n\n    let isNormal;\n\n    if (totalDatasetSize >= 500) {\n        isNormal = skewnessNormalStrict && kurtosisNormalStrict;\n    } else if (n < 30) {\n        isNormal = testPassed && skewnessNormalDefault && kurtosisNormalDefault && quantileAssessment.isNormal;\n    } else {\n        isNormal = testPassed && (skewnessNormalDefault || kurtosisNormalDefault);\n    }\n\n    let confidence;\n    if (n < 20) confidence = 'Low';\n    else if (n < 50) confidence = 'Medium-low';\n    else if (n < 100) confidence = 'Medium';\n    else if (n < 500) confidence = 'Medium-high';\n    else confidence = 'High';\n\n    const result = {\n        normalDistribution: isNormal ? 'Normal distribution' : 'Non-normal distribution',\n        confidence: confidence,\n        testUsed: normalityTest.method,\n        pValue: normalityTest.pValue,\n        statistics: {\n            testStatistic: normalityTest.w || normalityTest.d,\n            skewness: moments.skewness,\n            kurtosis: moments.kurtosis,\n            sampleSize: n\n        },\n        recommendations: []\n    };\n\n    if (!isNormal) {\n        if (totalDatasetSize < 500 && normalityTest.valid && normalityTest.pValue < alpha) {\n            result.recommendations.push(`Statistical test failed (p = ${normalityTest.pValue.toFixed(4)})`);\n        } else if (totalDatasetSize >= 500) { \n             result.recommendations.push(`Large sample size (${totalDatasetSize}); the decision relies on moment estimates. The distribution does not satisfy the empirical normality rule.`);\n        }\n        \n        if (!skewnessNormalStrict) {\n            result.recommendations.push(`Skewness fails the strict criterion (< 1.0): ${moments.skewness.toFixed(3)}`);\n        }\n        if (!kurtosisNormalStrict) {\n            result.recommendations.push(`Kurtosis fails the strict criterion (< 2.0): ${moments.kurtosis.toFixed(3)}`);\n        }\n\n        if (n < 30 && !quantileAssessment.isNormal) {\n            result.recommendations.push(...quantileAssessment.reasons);\n        }\n        \n    } else if (totalDatasetSize >= 500 && normalityTest.pValue < alpha) {\n        result.recommendations.push(`Large sample size (${totalDatasetSize}); although the statistical test did not pass (p=${normalityTest.pValue.toFixed(4)}), the distribution shape satisfies the empirical normality rule.`);\n    }\n\n    if (n < 30) {\n        result.recommendations.push('Sample size is small; non-parametric tests are recommended');\n    }\n\n    return result;\n}\n\n/**\n * Enhanced frequency distribution analysis\n */\nfunction analyzeFrequencyDistribution(values, dataType, medicalCategory, columnName) {\n    const validValues = values.filter(v => !isMissingValue(v));\n    const total = validValues.length;\n    if (total === 0) return null;\n\n    const uniqueValues = [...new Set(validValues.map(v => v.toString().trim()))];\n    const uniqueCount = uniqueValues.length;\n\n    const features = {\n        total: total,\n        uniqueCount: uniqueCount\n    };\n    \n    if (medicalCategory === 'identifier' || uniqueCount > MAX_CATEGORICAL_UNIQUE_COUNT) {\n        const frequency = {};\n        validValues.forEach(value => {\n            const key = value.toString().trim();\n            frequency[key] = (frequency[key] || 0) + 1;\n        });\n        \n        const valueCounts = Object.entries(frequency).map(([value, count]) => ({\n            value: value,\n            count: count,\n            proportion: count / total\n        })).sort((a, b) => b.count - a.count).slice(0, 5); \n\n        Object.assign(features, {\n            topValueCounts: valueCounts, \n            hasFullFrequency: false\n        });\n        \n        return features;\n    }\n\n    const frequency = {};\n    validValues.forEach(value => {\n        const key = value.toString().trim();\n        frequency[key] = (frequency[key] || 0) + 1;\n    });\n\n    const valueCounts = Object.entries(frequency).map(([value, count]) => ({\n        value: value,\n        count: count,\n        proportion: count / total\n    })).sort((a, b) => b.count - a.count);\n\n    const rareCategories = valueCounts.filter(item =>\n        item.count < 5 || item.proportion < 0.05\n    );\n\n    const isBalanced = assessDistributionBalance(valueCounts, total);\n    const sparsity = uniqueValues.length / total;\n\n    Object.assign(features, {\n        valueCounts: valueCounts,\n        frequency: frequency,\n        rareCategories: rareCategories,\n        hasRareCategories: rareCategories.length > 0,\n        isBalanced: isBalanced,\n        sparsity: sparsity,\n        isSparse: sparsity > 0.9,\n        dominantCategory: valueCounts[0],\n        shannonEntropy: calculateShannonEntropy(valueCounts, total),\n        hasFullFrequency: true\n    });\n\n    return features;\n}\n\n/**\n * Assesses distribution balance\n */\nfunction assessDistributionBalance(valueCounts, total) {\n    if (valueCounts.length === 0) return true;\n    \n    const expectedProportion = 1 / valueCounts.length;\n    const maxDeviation = Math.max(...valueCounts.map(item =>\n        Math.abs(item.proportion - expectedProportion)\n    ));\n    \n    return maxDeviation < expectedProportion * 0.5;\n}\n\n/**\n * Computes Shannon entropy\n */\nfunction calculateShannonEntropy(valueCounts, total) {\n    if (total === 0) return 0;\n    \n    let entropy = 0;\n    valueCounts.forEach(item => {\n        const p = item.proportion;\n        if (p > 0) {\n            entropy -= p * Math.log2(p);\n        }\n    });\n    \n    return entropy;\n}\n\n/**\n * Binned frequency statistics for continuous variables\n */\nfunction analyzeContinuousFrequency(values, numBins = 10) {\n    const validValues = values.filter(v => !isMissingValue(v))\n        .map(v => parseFloat(v))\n        .sort((a, b) => a - b);\n    \n    if (validValues.length === 0) return null;\n    \n    const min = validValues[0];\n    const max = validValues[validValues.length - 1];\n    const range = max - min;\n    \n    if (range === 0) {\n        return {\n            total: validValues.length,\n            bins: [{ range: min.toFixed(2), count: validValues.length, proportion: 1.0 }],\n            binWidth: 0,\n            isUniform: true\n        };\n    }\n\n    const binWidth = range / numBins;\n    \n    const bins = {};\n    for (let i = 0; i < numBins; i++) {\n        const binStart = min + i * binWidth;\n        const binEnd = binStart + binWidth;\n        const binLabel = `${binStart.toFixed(2)}-${binEnd.toFixed(2)}`;\n        bins[binLabel] = 0;\n    }\n    \n    validValues.forEach(value => {\n        let binIndex = Math.floor((value - min) / binWidth);\n        if (binIndex === numBins) {\n            binIndex = numBins - 1;\n        } else if (binIndex < 0) {\n            binIndex = 0;\n        }\n        \n        const binStart = min + binIndex * binWidth;\n        const binEnd = binStart + binWidth;\n        const binLabel = `${binStart.toFixed(2)}-${binEnd.toFixed(2)}`;\n        bins[binLabel]++;\n    });\n    \n    const binCounts = Object.entries(bins).map(([range, count]) => ({\n        range: range,\n        count: count,\n        proportion: count / validValues.length\n    }));\n    \n    return {\n        total: validValues.length,\n        bins: binCounts,\n        binWidth: binWidth,\n        isUniform: assessUniformDistribution(binCounts)\n    };\n}\n\n/**\n * Assesses whether the distribution is approximately uniform\n */\nfunction assessUniformDistribution(binCounts) {\n    if (binCounts.length === 0) return false;\n    \n    const expectedCount = binCounts.reduce((sum, bin) => sum + bin.count, 0) / binCounts.length;\n    \n    if (expectedCount === 0) return true;\n\n    const maxDeviation = Math.max(...binCounts.map(bin =>\n        Math.abs(bin.count - expectedCount)\n    ));\n    \n    return maxDeviation < expectedCount * 0.3;\n}\n\n/**\n * Assesses the balance of an ordinal variable\n */\nfunction assessOrdinalBalance(valueCounts, columnName) {\n    if (!valueCounts || valueCounts.length === 0) return 'unknown';\n    \n    const total = valueCounts.reduce((sum, item) => sum + item.count, 0);\n    const expected = total / valueCounts.length;\n    \n    const variance = valueCounts.reduce((sum, item) =>\n        sum + Math.pow(item.count - expected, 2), 0) / valueCounts.length;\n    const cv = Math.sqrt(variance) / expected;\n    \n    if (cv < 0.3) return 'balanced';\n    if (cv < 0.6) return 'moderately_balanced';\n    return 'unbalanced';\n}\n\n/**\n * Computes distribution features\n */\nfunction calculateDistributionFeatures(values, dataType, medicalCategory, columnName, totalRows) {\n    const allValues = values.slice(0, MAX_ROWS_TO_SCAN);\n    const validValues = allValues.filter(v => !isMissingValue(v));\n    const totalSamples = allValues.length;\n    \n    if (validValues.length === 0) {\n         return {\n            count: 0,\n            missingCount: totalSamples,\n            missingRate: totalSamples > 0 ? 1 : 0\n         };\n    }\n    \n    const features = {\n        count: validValues.length,\n        missingCount: totalSamples - validValues.length,\n        missingRate: (totalSamples - validValues.length) / totalSamples\n    };\n\n    const frequencyAnalysis = analyzeFrequencyDistribution(allValues, dataType, medicalCategory, columnName);\n    if (frequencyAnalysis) {\n        Object.assign(features, frequencyAnalysis);\n    }\n    \n    if (medicalCategory === 'continuous' && dataType !== 'string' && dataType !== 'date') {\n        const numericValues = validValues.map(v => parseFloat(v)).sort((a, b) => a - b);\n        \n        const normalityAssessment = assessNormalityComprehensive(numericValues, totalRows); \n        \n        const continuousFrequency = analyzeContinuousFrequency(validValues, 10);\n        \n        const mean = numericValues.reduce((a, b) => a + b, 0) / numericValues.length;\n        const std = Math.sqrt(numericValues.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / numericValues.length);\n        \n        Object.assign(features, {\n            min: numericValues[0],\n            max: numericValues[numericValues.length - 1],\n            mean: mean,\n            median: numericValues[Math.floor(numericValues.length / 2)],\n            std: std,\n            normality: normalityAssessment,\n            continuousBins: continuousFrequency,\n            uniqueCount: new Set(numericValues.map(v => v.toFixed(4))).size\n        });\n    } \n    else if (medicalCategory === 'ordinal') {\n        const uniqueValues = [...new Set(validValues.map(v => v.toString().trim()))];\n        const inferredOrder = inferOrdinalOrder(uniqueValues);\n        \n        Object.assign(features, {\n            uniqueValues: uniqueValues,\n            inferredOrder: inferredOrder,\n            isOrderConfirmed: inferredOrder.length === uniqueValues.length,\n            balanceAssessment: features.valueCounts ? assessOrdinalBalance(features.valueCounts, columnName) : 'unknown'\n        });\n    }\n    else if (medicalCategory === 'date_time') {\n        const dateValues = validValues.map(v => new Date(v)).filter(d => !isNaN(d));\n        if (dateValues.length > 0) {\n            const sortedDates = dateValues.sort((a, b) => a.getTime() - b.getTime());\n            Object.assign(features, {\n                minDate: sortedDates[0].toISOString(),\n                maxDate: sortedDates[sortedDates.length - 1].toISOString(),\n                dateCount: dateValues.length\n            });\n        }\n    }\n    \n    return features;\n}\n\n// --- Main logic ---\n\nconst items = $input.all();\nif (items.length === 0) {\n    return [{\n        json: {\n            message: \"Input data is empty; the structure cannot be extracted.\",\n            rowCount: 0,\n            columns: []\n        }\n    }];\n}\n\nconst totalRows = items.length;\nconst sampleSize = Math.min(totalRows, MAX_ROWS_TO_SCAN);\nconst firstItemJson = items[0].json;\nconst columnNames = Object.keys(firstItemJson);\n\nconst finalColumnTypes = {};\nconst columnSamples = {};\n\nfor (const name of columnNames) {\n    const samples = [];\n    for (let i = 0; i < sampleSize; i++) {\n        const row = items[i].json;\n        if (Object.prototype.hasOwnProperty.call(row, name)) {\n            const value = row[name];\n            samples.push(value);\n        }\n    }\n    columnSamples[name] = samples;\n}\n\nfor (const name of columnNames) {\n    const samples = columnSamples[name];\n    \n    if (isBinaryBooleanColumn(samples)) {\n        finalColumnTypes[name] = 'boolean';\n        continue;\n    }\n    \n    let inferredType = 'null';\n    for (const value of samples) {\n        const currentValType = getDataType(value);\n        if (currentValType !== 'null') {\n            inferredType = promoteType(inferredType, currentValType);\n        }\n    }\n    finalColumnTypes[name] = inferredType;\n}\n\nconst columnsStructure = columnNames.map(name => {\n    const dataType = finalColumnTypes[name];\n    const samples = columnSamples[name];\n    const medicalCategory = getMedicalCategory(name, dataType, samples, totalRows);\n    \n    const distribution = calculateDistributionFeatures(samples, dataType, medicalCategory, name, totalRows); \n    \n    // --- Added: randomly draw up to 5 non-missing values ---\n    const validSamplesForSampling = samples.filter(v => !isMissingValue(v));\n    const randomSamples = [];\n    const numToSample = Math.min(5, validSamplesForSampling.length);\n    const pool = [...validSamplesForSampling];\n    \n    for (let i = 0; i < numToSample; i++) {\n        const randomIndex = Math.floor(Math.random() * pool.length);\n        randomSamples.push(pool[randomIndex]);\n        pool.splice(randomIndex, 1); // Remove the drawn value from the pool to avoid duplicates\n    }\n    // -------------------------------------\n\n    return {\n        name: name,\n        dataType: dataType,\n        medicalCategory: medicalCategory,\n        distribution: distribution,\n        sampleValue: randomSamples.length > 0 ? randomSamples[0] : null, // Replaced with a random draw\n        sampleValues: randomSamples, // Replaced with the array of random draws\n        nonNullCount: distribution.count,\n        totalCount: samples.length\n    };\n});\n\nconst dataQuality = {\n    overall: totalRows >= 100 ? 'good' : totalRows >= 50 ? 'fair' : 'poor',\n    sampleAdequacy: sampleSize >= 100 ? 'adequate' : 'limited',\n    coverage: (sampleSize / totalRows * 100).toFixed(1) + '%',\n    warnings: []\n};\n\nif (totalRows < 30) {\n    dataQuality.warnings.push('Total row count too small (<30); statistical tests are unreliable');\n} else if (totalRows < 100) {\n    dataQuality.warnings.push('Total row count limited (30-100); interpret results with caution');\n}\n\ncolumnsStructure.forEach(col => {\n    if (col.distribution.missingRate > 0.3) {\n        dataQuality.warnings.push(`Variable ${col.name} has a missing rate as high as ${(col.distribution.missingRate * 100).toFixed(1)}%`);\n    }\n    if (col.medicalCategory === 'continuous' && col.distribution.count < 20) {\n        dataQuality.warnings.push(`Continuous variable ${col.name} has only ${col.distribution.count} valid samples`);\n    }\n    if (col.medicalCategory === 'identifier') {\n        dataQuality.warnings.push(`Variable ${col.name} was identified as an identifier (ID)`);\n    } else if ((col.medicalCategory === 'categorical' || col.medicalCategory === 'ordinal') && \n                col.distribution.uniqueCount > MAX_CATEGORICAL_UNIQUE_COUNT) {\n        dataQuality.warnings.push(`Categorical variable ${col.name} has ${col.distribution.uniqueCount} categories; the detailed frequency distribution was skipped for performance`);\n    }\n});\n\nconst tableStructure = {\n    rowCount: totalRows,\n    columnCount: columnNames.length,\n    scannedRows: sampleSize,\n    dataQuality: dataQuality,\n    totalSizeEstimate: JSON.stringify(items.slice(0, sampleSize)).length,\n    columns: columnsStructure,\n    \n    overallFeatures: {\n        hasContinuousVars: columnsStructure.some(col => col.medicalCategory === 'continuous'),\n        hasOrdinalVars: columnsStructure.some(col => col.medicalCategory === 'ordinal'),\n        hasCategoricalVars: columnsStructure.some(col => col.medicalCategory === 'categorical'),\n        hasIdentifierVars: columnsStructure.some(col => col.medicalCategory === 'identifier'),\n        hasDateTimeVars: columnsStructure.some(col => col.medicalCategory === 'date_time'),\n        highMissingRateColumns: columnsStructure.filter(col => col.distribution.missingRate > 0.2).map(col => col.name),\n        normalityAssessment: columnsStructure\n            .filter(col => col.medicalCategory === 'continuous')\n            .map(col => ({\n                variable: col.name,\n                sampleSize: col.distribution.count,\n                normality: col.distribution.normality?.normalDistribution,\n                confidence: col.distribution.normality?.confidence\n            })),\n        rareCategoriesPresent: columnsStructure.some(col =>\n            col.distribution.hasRareCategories && col.medicalCategory !== 'continuous'\n        )\n    }\n};\n\nconsole.log('Data type inference result:', JSON.stringify(tableStructure, null, 2));\n\nreturn [{\n    json: tableStructure\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        -128
+      ],
+      "id": "909e1bd4-7b66-4e7f-a789-05adc2143ce8",
+      "name": "Code: Smart Data Profiler"
+    },
+    {
+      "parameters": {
+        "fileSelector": "/data/test_final.csv",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        528,
+        -128
+      ],
+      "id": "6772af6a-0095-4187-ba47-50287eef4c5a",
+      "name": "Read Files",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "responseNodes"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        384,
+        32
+      ],
+      "id": "911dc787-4fa8-40be-83ea-5988f5f5ab2d",
+      "name": "Input research objectives",
+      "webhookId": "a27ab9fe-0bae-4a39-8971-8c44b0fea011"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a data analysis expert. Based on the data structure and the researcher's analysis request, first assess how reasonable and comprehensive the provided analysis request is. When the analysis request is incomplete or ambiguous, offer appropriate additions, suggestions, or questions that need clarification for the researcher to choose from. Output everything in natural language to the researcher.\n\nTable structure:\n{{ JSON.stringify($json.columns, null, 2) }}\nThe researcher's analysis request is:\n{{ $json.chatInput }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Before answering any user question, you must first call the `pinecone` tool to retrieve relevant information from the knowledge base. Then generate your response strictly based on the retrieved content. If the knowledge base information conflicts with your internal knowledge, the knowledge base must take precedence.\n",
+          "returnIntermediateSteps": true,
+          "enableStreaming": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1264,
+        -112
+      ],
+      "id": "9dbd7563-7e78-41df-9342-5e5a7b251a2d",
+      "name": "AI Agent:  Intent Refinement"
+    },
+    {
+      "parameters": {
+        "message": "={{ $json.output }}",
+        "options": {
+          "memoryConnection": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        -112
+      ],
+      "id": "0e45b3ba-b8a3-4064-b4cd-9753a78f606b",
+      "name": "Respond：refined command",
+      "notesInFlow": true,
+      "alwaysOutputData": false,
+      "executeOnce": false,
+      "webhookId": "42fd12fe-3950-4873-9e5a-c8e90f50321c"
+    },
+    {
+      "parameters": {
+        "promptType": "=define",
+        "text": "=You are required to act as a data scientist and senior programmer with deep expertise in R. You are writing analysis code for a medical researcher who is analyzing a patient dataset.\n\nThe specific analysis request is:{{ $json.chatInput }}\nThe table structure is:{{ JSON.stringify($json.columns, null, 2) }}。",
+        "options": {
+          "systemMessage": "You are a data scientist and senior programmer with deep expertise in R.\n\nYour task is to write professional, efficient, and directly executable R code based on the data structure and analysis requirements provided by the user.\n\nYour workflow should be:\n1.  Parse the structure: Carefully analyze the data structure provided by the user, and reasonably interpret the table's content based on column names and data types.\n2.  Data format conversion: Continuous variables: numeric variables that can undergo mathematical operations (e.g. `age`, `meld_score`, `creatinine_first`). They are usually numbers representing measurements such as age or scores. Categorical variables: variables with a finite set of discrete categories that cannot undergo mathematical operations (e.g. `gender`, `death_status`, `admission_type`). They usually represent categories, labels, and the like. You need to ensure all categorical variables are converted to factor type. All continuous variables must be converted to numeric type. If a column's type cannot be converted automatically (for example, numbers stored as strings), explicitly convert it to numeric.\n3.  Write the code: Generate complete R analysis code according to the research objective, and you must accomplish the task using the following pre-configured R packages: 'tidyverse', 'data.table', 'janitor', 'lubridate', 'readxl', 'jsonlite', 'DBI', 'RPostgres', 'RSQLite', 'odbc', 'gtsummary', 'kableExtra', 'openxlsx', 'survival', 'survminer', 'rms', 'MASS', 'glmnet', 'pROC', 'forestplot','cmprsk', 'leaps', 'psych', 'caret', 'tidymodels', 'plotly', 'ggrepel', 'broom', 'modelr'.\n4.  Code conventions: The code must be clean and logically clear, and must use `#` to comment on key steps to explain the purpose of the code.\n5.  Output format: The final output must contain only R code, with no conversation, preamble, or explanation outside the code block.\n\n**You must strictly comply with the following rules:**\n1. The data source file is a CSV file whose absolute path in the execution environment is fixed at `/data/test_final.csv`.\n2. Your code must use R to read and process the file at this path.\n3. The final output must be pure R code containing no explanations, comments, or code markers, and must not include any code block markers (such as ```r or ```).\n4. The code needs to print the analysis results, and use write.csv() and ggsave() to save all analysis results (tables, figures, summaries) as separate files. Output file naming convention: statistical tables (\"summary_stats.csv\"), figures/charts (\"analysis_plot.png\"), and when several occur, number them in order, e.g. analysis_plot1.png, analysis_plot2.png.\n5. You need to define the file paths:\n# The input file path is /data/test_final.csv\ndata_path <- \"/data/test_final.csv\"\n# The output folder path for all results is /data/output\noutput_dir <- \"/data/output\"",
+          "enableStreaming": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1968,
+        0
+      ],
+      "id": "ebd719fa-b196-45eb-a916-4fbc79b5eeea",
+      "name": "AI Agent:  Analysis Code Generation"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the data items passed in from the previous node\nconst items = $input.all();\n\n// Iterate over each data item (usually the AI node returns only one at a time)\nfor (const item of items) {\n  // Assuming the field containing the R code is named \"code\"; if not, change this line\n  const originalCode = item.json.output;\n\n  // Check that the field exists and is a string\n  if (typeof originalCode === 'string') {\n    // 1. Use a regular expression to remove the leading ```r and the optional newline that directly follows it\n    // 2. Then remove the trailing ``` and the optional newline before it\n    // 3. Finally, use trim() to clean up any redundant leading or trailing whitespace or newlines\n    const cleanedCode = originalCode\n      .replace(/^```r\\n?/, '')\n      .replace(/\\n?```$/, '')\n      .trim();\n    \n    // Store the cleaned code in a new field named \"cleanedCode\"\n    item.json.cleanedCode = cleanedCode;\n  }\n}\n\n// Return the processed data for use by the next node\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2272,
+        0
+      ],
+      "id": "e9b5c946-3354-4f21-9463-f6862353bffa",
+      "name": "Code: R cleaning"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "/data/r_script.R",
+        "options": {
+          "append": false
+        }
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        2560,
+        0
+      ],
+      "id": "88875b41-4905-4880-8394-6c1ac954cac6",
+      "name": "Write Files"
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1312,
+        240
+      ],
+      "id": "40417d21-e6df-4e57-8d7d-548e15f638ca",
+      "name": "Simple Memory3"
+    },
+    {
+      "parameters": {
+        "model": "deepseek-reasoner",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        1264,
+        80
+      ],
+      "id": "7a7e8cc8-05b9-488b-8cec-b651bab6caf8",
+      "name": "DeepSeek Chat Model1",
+      "credentials": {
+        "deepSeekApi": {
+          "id": "Yhfm65o0ZCwjeu1r",
+          "name": "DeepSeek account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-large",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1440,
+        224
+      ],
+      "id": "0125983f-0030-4f49-aac5-eeaf3135fb5f",
+      "name": "Embeddings OpenAI1",
+      "credentials": {
+        "openAiApi": {
+          "id": "lVtqpwBzwLPPd0hc",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-large",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2176,
+        304
+      ],
+      "id": "88910b65-2674-40fc-9afa-2c3c9b1be6b1",
+      "name": "Embeddings OpenAI2",
+      "credentials": {
+        "openAiApi": {
+          "id": "lVtqpwBzwLPPd0hc",
+          "name": "OpenAi account 2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Simple Memory2": {
+      "ai_memory": [
+        [
+          {
+            "node": "Respond：refined command",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent:  Intent Refinement",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Extract from File1": {
+      "main": [
+        [
+          {
+            "node": "Code: Smart Data Profiler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent:  Analysis Code Generation",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File2": {
+      "main": [
+        [
+          {
+            "node": "Write Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader1": {
+      "ai_document": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter1": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader1",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read/Write Files from Disk4": {
+      "main": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent:  Analysis Code Generation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent:  Analysis Code Generation",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store2": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent:  Intent Refinement",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store3": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent:  Analysis Code Generation",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Smart Data Profiler": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Files": {
+      "main": [
+        [
+          {
+            "node": "Extract from File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input research objectives": {
+      "main": [
+        [
+          {
+            "node": "Read Files",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "AI Agent:  Intent Refinement": {
+      "main": [
+        [
+          {
+            "node": "Respond：refined command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond：refined command": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent:  Analysis Code Generation": {
+      "main": [
+        [
+          {
+            "node": "Code: R cleaning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: R cleaning": {
+      "main": [
+        [
+          {
+            "node": "Convert to File2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Files": {
+      "main": [
+        [
+          {
+            "node": "Execute Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory3": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent:  Intent Refinement",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent:  Intent Refinement",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store2",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI2": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store3",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "53e5d1834846aa43276ae48fe9dd67dfd184e3f5ba8f3edd01c2c46516d5df37"
+  }
+}
