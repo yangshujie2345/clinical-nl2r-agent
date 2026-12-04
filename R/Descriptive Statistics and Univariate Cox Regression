@@ -1,0 +1,330 @@
+# 定义需要的所有包
+pkg_list <- c("dplyr", "gtsummary", "flextable", "survival", "tidyr")
+
+# 未安装则自动安装
+new_pkg <- pkg_list[!(pkg_list %in% installed.packages()[, "Package"])]
+if (length(new_pkg) > 0) {
+  install.packages(new_pkg, dependencies = TRUE)
+}
+
+# 批量加载所有包
+suppressPackageStartupMessages(
+  lapply(pkg_list, library, character.only = TRUE)
+)
+
+# ---------- 路径定义 ----------
+data_path <- ""
+output_dir <- ""
+if (!dir.exists(output_dir)) {
+  dir.create(output_dir, recursive = TRUE)
+}
+
+# 读取数据
+data <- read.csv(data_path, stringsAsFactors = FALSE)
+
+# 检查关键列是否存在
+required_cols <- c("maf_5", "permth_int", "mortstat")
+missing_cols <- setdiff(required_cols, names(data))
+if (length(missing_cols) > 0) {
+  stop("以下必需列不存在，请检查表头：", paste(missing_cols, collapse = ", "))
+}
+
+# 数据预处理
+data <- data %>%
+  mutate(
+    maf_5 = as.numeric(maf_5),
+    permth_int = as.numeric(permth_int),
+    mortstat = as.numeric(mortstat)
+  ) %>%
+  # MAF-5 >= 0 的 MASLD 人群筛选
+  filter(maf_5 >= 0) %>%
+  # 确保生存时间和状态不为空
+  filter(!is.na(permth_int), !is.na(mortstat))
+
+cat("MAF-5 >= 0 且生存信息完整的样本数:", nrow(data),
+    " 死亡事件数:", sum(data$mortstat == 1), "\n")
+
+# 定义分析变量
+continuous_vars <- c("age", "bmi", "waist_circumference", "sbp", "dbp",
+                     "total_cholesterol", "serum_triglycerides", "hdl_cholesterol",
+                     "fasting_blood_glucose", "aspartate_aminotransferase",
+                     "alanine_aminotransferase", "alkaline_phosphatase",
+                     "gamma_glutamyl_transferase", "platelet", "serum_insulin",
+                     "total_bilirubin", "total_protein", "crp", "creatinine",
+                     "blood_urea_nitrogen", "hba1c")
+
+categorical_vars <- c("sex", "race_ethnicity", "race", "ethnicity", "diabetes")
+
+available_continuous <- continuous_vars[continuous_vars %in% names(data)]
+available_categorical <- categorical_vars[categorical_vars %in% names(data)]
+all_vars <- c(available_continuous, available_categorical)
+
+# 转换变量类型
+for (var in available_continuous) {
+  data[[var]] <- as.numeric(data[[var]])
+}
+for (var in available_categorical) {
+  data[[var]] <- as.factor(data[[var]])
+}
+
+data_clean <- data %>%
+  tidyr::drop_na(all_of(all_vars), permth_int, mortstat)
+
+# 完整病例诊断：确认 listwise deletion 后样本量是否仍然够用
+cat("完整病例数:", nrow(data_clean),
+    " (占筛选后样本 ", sprintf("%.1f", nrow(data_clean) / nrow(data) * 100), "%)",
+    " 死亡事件数:", sum(data_clean$mortstat == 1), "\n")
+if (sum(data_clean$mortstat == 1) < 50) {
+  warning("完整病例中死亡事件少于 50 例，Cox 模型结果可能不稳定，建议精简协变量或考虑多重插补。")
+}
+
+# 1. 按生存状态进行描述性统计
+cat("正在进行描述性统计分析...\n")
+desc_data <- data_clean %>%
+  select(all_of(all_vars), mortstat) %>%
+  mutate(mortstat = factor(mortstat, levels = c(0, 1), labels = c("Alive", "Died")))
+
+desc_table <- desc_data %>%
+  tbl_summary(
+    by = mortstat,
+    type = list(
+      all_continuous() ~ "continuous2",
+      all_categorical() ~ "categorical"
+    ),
+    statistic = list(
+      all_continuous() ~ "{median} ({p25}, {p75})",
+      all_categorical() ~ "{n} ({p}%)"
+    ),
+    missing = "no",
+    digits = list(all_continuous() ~ 2, all_categorical() ~ c(0, 1))
+  ) %>%
+  add_overall() %>%
+  add_p(
+    test = list(
+      all_continuous() ~ "wilcox.test",
+      all_categorical() ~ "fisher.test"
+    ),
+    test.args = all_categorical() ~ list(simulate.p.value = TRUE)
+  ) %>%
+  bold_labels() %>%
+  modify_header(label = "**Variable**") %>%
+  modify_caption("**Table 1. Descriptive Statistics by Survival Status**")
+
+# 保存描述性统计表
+desc_table %>%
+  as_flex_table() %>%
+  save_as_docx(path = file.path(output_dir, "descriptive_statistics_CORRECTED.docx"))
+
+# 导出为 CSV
+desc_stats_df <- desc_table$table_body %>%
+  select(label, starts_with("stat_"), p.value) %>%
+  rename(Variable = label, p_value = p.value)
+
+stat_cols_present <- grep("^stat_", names(desc_stats_df), value = TRUE)
+stat_labels <- c("Overall", "Alive", "Died")
+if (length(stat_cols_present) > length(stat_labels)) {
+  stat_labels <- c(stat_labels,
+                   paste0("Group", seq_along(stat_cols_present)[-seq_along(stat_labels)]))
+}
+names(desc_stats_df)[match(stat_cols_present, names(desc_stats_df))] <-
+  stat_labels[seq_along(stat_cols_present)]
+
+write.csv(desc_stats_df, file.path(output_dir, "descriptive_statistics_CORRECTED.csv"),
+          row.names = FALSE, na = "")
+
+# 2. 单变量Cox回归分析
+cat("正在进行单变量Cox回归分析...\n")
+surv_obj <- Surv(data_clean$permth_int, data_clean$mortstat)
+uv_data <- data_clean %>% select(all_of(all_vars))
+
+uv_cox_table <- uv_data %>%
+  tbl_uvregression(
+    y = surv_obj,
+    method = coxph,
+    exponentiate = TRUE,
+    pvalue_fun = function(x) style_pvalue(x, digits = 3),
+    hide_n = TRUE
+  ) %>%
+  bold_labels() %>%
+  modify_header(
+    label = "**Variable**",
+    estimate = "**HR**",
+    ci = "**95% CI**",
+    p.value = "**p-value**"
+  )
+
+# 仅在目标列确实存在时才隐藏，避免版本差异导致的 "column not found" 报错
+hide_targets <- intersect(c("statistic", "std.error"), names(uv_cox_table$table_body))
+if (length(hide_targets) > 0) {
+  uv_cox_table <- uv_cox_table %>% modify_column_hide(any_of(hide_targets))
+}
+
+uv_cox_table %>%
+  as_flex_table() %>%
+  save_as_docx(path = file.path(output_dir, "univariate_cox_regression_CORRECTED.docx"))
+
+# 3. 比例风险假设检验（cox.zph）：对全部变量逐个检验，并保留明细
+cat("正在进行比例风险假设检验...\n")
+ph_results <- data.frame(
+  Variable = character(),
+  Global_p_value = numeric(),
+  PH_violated = character(),
+  stringsAsFactors = FALSE
+)
+ph_detail_list <- list()
+
+for (var in all_vars) {
+  if (length(unique(stats::na.omit(data_clean[[var]]))) < 2) {
+    next
+  }
+  
+  formula_str <- paste("Surv(permth_int, mortstat) ~", var)
+  zph <- tryCatch({
+    cox_model <- coxph(as.formula(formula_str), data = data_clean)
+    cox.zph(cox_model)
+  }, error = function(e) NULL)
+  
+  if (is.null(zph)) {
+    ph_results <- rbind(
+      ph_results,
+      data.frame(Variable = var, Global_p_value = NA_real_, PH_violated = "Test failed",
+                 stringsAsFactors = FALSE)
+    )
+    next
+  }
+  
+  # GLOBAL 行的 p 值为整体比例风险检验结果
+  global_row <- if ("GLOBAL" %in% rownames(zph$table)) "GLOBAL" else rownames(zph$table)[nrow(zph$table)]
+  global_p <- as.numeric(zph$table[global_row, "p"])
+  
+  ph_results <- rbind(
+    ph_results,
+    data.frame(
+      Variable = var,
+      Global_p_value = global_p,
+      PH_violated = ifelse(is.na(global_p), "Test failed",
+                           ifelse(global_p < 0.05, "Yes", "No")),
+      stringsAsFactors = FALSE
+    )
+  )
+  
+  # 明细表（chisq / df / p），供补充材料使用
+  ph_detail_list[[var]] <- data.frame(
+    Variable = var,
+    Term = rownames(zph$table),
+    chisq = as.numeric(zph$table[, "chisq"]),
+    df = as.numeric(zph$table[, "df"]),
+    p = as.numeric(zph$table[, "p"]),
+    stringsAsFactors = FALSE,
+    row.names = NULL
+  )
+}
+
+write.csv(ph_results, file.path(output_dir, "proportional_hazards_test_CORRECTED.csv"),
+          row.names = FALSE, na = "")
+
+if (length(ph_detail_list) > 0) {
+  ph_detail <- do.call(rbind, ph_detail_list)
+  rownames(ph_detail) <- NULL
+  write.csv(ph_detail, file.path(output_dir, "proportional_hazards_test_detail_CORRECTED.csv"),
+            row.names = FALSE, na = "")
+}
+
+# 4. 提取和整理详细Cox回归结果
+# 按“唯一变量”遍历，而不是按 table_body 的每一行遍历
+# （分类变量的每个水平都会占一行，按行遍历会重复计算同一变量）
+cox_results_list <- list()
+
+for (var in unique(uv_cox_table$table_body$variable)) {
+  if (is.na(var) || !nzchar(var)) next
+  
+  if (var %in% available_categorical) {
+    var_levels <- levels(data_clean[[var]])
+    var_rows <- uv_cox_table$table_body %>% filter(.data$variable == var)
+    
+    ref_row <- data.frame(
+      Variable = var,
+      Level = paste0(var_levels[1], " (ref)"),
+      HR = 1.00, Lower_CI = NA, Upper_CI = NA, p_value = NA,
+      stringsAsFactors = FALSE
+    )
+    
+    other_rows <- data.frame()
+    for (j in seq_len(nrow(var_rows))) {
+      row <- var_rows[j, ]
+      if (!is.na(row$row_type) && row$row_type == "level") {
+        other_rows <- rbind(
+          other_rows,
+          data.frame(
+            Variable = var,
+            Level = row$label,
+            HR = as.numeric(row$estimate),
+            Lower_CI = as.numeric(row$conf.low),
+            Upper_CI = as.numeric(row$conf.high),
+            p_value = as.numeric(row$p.value),
+            stringsAsFactors = FALSE
+          )
+        )
+      }
+    }
+    
+    cox_results_list[[var]] <- rbind(ref_row, other_rows)
+  } else {
+    row <- uv_cox_table$table_body %>% filter(.data$variable == var)
+    if (nrow(row) > 0) {
+      cox_results_list[[var]] <- data.frame(
+        Variable = var,
+        Level = "Continuous",
+        HR = as.numeric(row$estimate[1]),
+        Lower_CI = as.numeric(row$conf.low[1]),
+        Upper_CI = as.numeric(row$conf.high[1]),
+        p_value = as.numeric(row$p.value[1]),
+        stringsAsFactors = FALSE
+      )
+    }
+  }
+}
+
+all_cox_results <- do.call(rbind, cox_results_list)
+rownames(all_cox_results) <- NULL
+
+final_results <- all_cox_results %>%
+  mutate(
+    p_value_formatted = ifelse(is.na(p_value), "", sprintf("%.4f", p_value)),
+    Significance = case_when(
+      is.na(p_value) ~ "",
+      p_value < 0.001 ~ "***",
+      p_value < 0.01 ~ "**",
+      p_value < 0.05 ~ "*",
+      TRUE ~ ""
+    ),
+    HR_95CI = ifelse(
+      is.na(Lower_CI) | is.na(Upper_CI),
+      sprintf("%.4f", HR),
+      sprintf("%.4f (%.4f-%.4f)", HR, Lower_CI, Upper_CI)
+    )
+  ) %>%
+  select(Variable, Level, HR_95CI, p_value_formatted, Significance)
+
+# 标注违反比例风险假设的变量（†）
+final_results <- final_results %>%
+  left_join(
+    ph_results %>%
+      mutate(
+        Variable = as.character(Variable),
+        PH_note = ifelse(!is.na(PH_violated) & PH_violated == "Yes", "†", "")
+      ) %>%
+      select(Variable, PH_note),
+    by = "Variable"
+  ) %>%
+  mutate(
+    Variable = ifelse(!is.na(PH_note) & PH_note == "†", paste0(Variable, " †"), Variable)
+  ) %>%
+  select(-PH_note)
+
+write.csv(final_results, file.path(output_dir, "final_cox_results_CORRECTED.csv"),
+          row.names = FALSE, na = "")
+
+# 输出结果到控制台
+cat("\n单变量Cox比例风险回归分析完成！所有修正后的表格已保存至输出文件夹。\n")
+cat("注：† 表示该变量在 cox.zph 检验中违反比例风险假设（p < 0.05）。\n")
