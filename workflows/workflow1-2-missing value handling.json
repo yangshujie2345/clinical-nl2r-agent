@@ -1,6 +1,22 @@
 {
   "nodes": [
     {
+      "parameters": {
+        "options": {
+          "responseMode": "responseNodes"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        704,
+        608
+      ],
+      "id": "bbc4d3fb-c8f0-4359-917c-550c812ad501",
+      "name": "Input your target variable",
+      "webhookId": "07a7f192-c46c-41ce-b6d0-fba78c1a6ee4"
+    },
+    {
       "parameters": {},
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
@@ -169,6 +185,22 @@
     }
   ],
   "connections": {
+    "Input your target variable": {
+      "main": [
+        [
+          {
+            "node": "Read Files1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Simple Memory1": {
       "ai_memory": [
         [
