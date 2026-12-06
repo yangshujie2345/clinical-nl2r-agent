@@ -1,0 +1,149 @@
+library(survival)
+library(survminer)
+library(tidyverse)
+
+# 输入文件路径为 
+data_path <- ""
+# 所有结果的输出文件夹路径为
+output_dir <- ""
+dir.create(output_dir, showWarnings = FALSE, recursive = TRUE)
+
+# 读取数据
+df <- read.csv(data_path, stringsAsFactors = FALSE)
+
+# 变量类型转换：分类变量转为因子，连续变量保持数值
+df <- df %>%
+  dplyr::mutate(
+    sex = as.factor(sex),
+    race_ethnicity = as.factor(race_ethnicity),
+    race = as.factor(race),
+    ethnicity = as.factor(ethnicity),
+    mortstat = as.numeric(as.character(mortstat)),
+    diabetes = as.factor(diabetes),
+    hs = as.factor(hs)
+  )
+
+# 收缩压合理范围80-250 mmHg，舒张压40-150 mmHg
+df <- df %>%
+  dplyr::mutate(
+    sbp_clean = ifelse(sbp >= 80 & sbp <= 250, sbp, NA_real_),
+    dbp_clean = ifelse(dbp >= 40 & dbp <= 150, dbp, NA_real_)
+  )
+
+# 筛选MASLD患者：maf_5 >= 0
+masld_df <- df %>% dplyr::filter(maf_5 >= 0)
+
+# 排除血压缺失的行（用于高血压定义）
+masld_clean <- masld_df %>%
+  dplyr::filter(!is.na(sbp_clean), !is.na(dbp_clean))
+
+# 定义高血压分组
+masld_clean <- masld_clean %>%
+  dplyr::mutate(
+    hypertension = ifelse(sbp_clean >= 140 | dbp_clean >= 90, "Hypertension", "No hypertension"),
+    hypertension = factor(hypertension, levels = c("No hypertension", "Hypertension"))
+  )
+
+# 打印样本量与分组情况
+cat("MASLD total sample:", nrow(masld_df), "\n")
+cat("MASLD with valid BP:", nrow(masld_clean), "\n")
+print(table(masld_clean$hypertension, useNA = "ifany"))
+cat("Total events (deaths):", sum(masld_clean$mortstat), "\n")
+
+# 生存分析
+fit <- survfit(Surv(permth_int, mortstat) ~ hypertension, data = masld_clean)
+
+# Log-rank检验
+logrank_test <- survdiff(Surv(permth_int, mortstat) ~ hypertension, data = masld_clean)
+p_value <- 1 - pchisq(logrank_test$chisq, length(logrank_test$n) - 1)
+cat("Log-rank p-value:", p_value, "\n")
+
+# 提取指定时间点生存概率
+times_needed <- c(0, 100, 200, 300, 400)
+surv_summary <- summary(fit, times = times_needed)
+
+# 整理生存概率表格
+surv_table <- data.frame(
+  time = surv_summary$time,
+  strata = surv_summary$strata,
+  survival = surv_summary$surv,
+  lower = surv_summary$lower,
+  upper = surv_summary$upper,
+  n.risk = surv_summary$n.risk
+)
+# 提取组别
+surv_table$group <- gsub("hypertension=", "", surv_table$strata)
+
+# 保存生存概率表格
+write.csv(surv_table, file.path(output_dir, "km_survival_probabilities_masld_hypertension.csv"), row.names = FALSE)
+
+# 打印生存概率表格
+print(surv_table)
+
+# 绘制Kaplan-Meier曲线
+km_plot <- ggsurvplot(
+  fit,
+  data = masld_clean,
+  risk.table = TRUE,
+  pval = TRUE,
+  conf.int = TRUE,
+  surv.median.line = "hv",
+  ggtheme = theme_bw(),
+  palette = c("#0072B2", "#D55E00"),
+  legend.title = "Group",
+  legend.labs = c("MASLD", "MASLD with hypertension"),   
+  xlab = "Time (months)",
+  ylab = "Survival probability",
+  risk.table.height = 0.25,
+  risk.table.y.text.col = TRUE,
+  risk.table.y.text = FALSE,
+  break.time.by = 100,     
+  xlim = c(0, 400)
+)
+
+# 在曲线图上添加关键时间点参考线
+p <- km_plot$plot
+for (t in times_needed) {
+  p <- p + geom_vline(xintercept = t, linetype = "dashed", color = "gray60", alpha = 0.7)
+}
+
+# 准备标记数据（去除NA）
+annot_data <- surv_table %>%
+  dplyr::filter(!is.na(survival)) %>%
+  dplyr::mutate(
+    color = ifelse(group == "No hypertension", "#0072B2", "#D55E00")
+  )
+
+# 添加生存概率点与标签
+p <- p +
+  geom_point(data = annot_data, aes(x = time, y = survival), colour = annot_data$color, size = 2.5) +
+  geom_text(data = annot_data, aes(x = time, y = survival, label = sprintf("%.0f%%", survival * 100)),
+            vjust = -0.5, size = 3, colour = annot_data$color)
+
+# 保存仅曲线部分（无风险表）
+ggsave(file.path(output_dir, "km_curve_masld_hypertension_plot.png"), plot = p, width = 8, height = 6, dpi = 300)
+ggsave(file.path(output_dir, "km_curve_masld_hypertension_plot.pdf"), plot = p, width = 8, height = 6)
+
+# 保存完整图形（含风险表）
+pdf(file.path(output_dir, "km_curve_masld_hypertension_full.pdf"), width = 8, height = 7)
+print(km_plot)
+dev.off()
+png(file.path(output_dir, "km_curve_masld_hypertension_full.png"), width = 8, height = 7, units = "in", res = 300)
+print(km_plot)
+dev.off()
+
+# 保存Log-rank检验结果
+logrank_result <- data.frame(
+  method = "Log-rank test",
+  chi_sq = logrank_test$chisq,
+  df = length(logrank_test$n) - 1,
+  p_value = p_value
+)
+write.csv(logrank_result, file.path(output_dir, "logrank_test_result.csv"), row.names = FALSE)
+
+# 打印总结
+cat("MASLD patients with valid BP:", nrow(masld_clean), "\n")
+cat("Hypertension group distribution:\n")
+print(table(masld_clean$hypertension))
+cat("Total deaths:", sum(masld_clean$mortstat), "\n")
+cat("Log-rank p-value:", p_value, "\n")
