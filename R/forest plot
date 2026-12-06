@@ -1,0 +1,218 @@
+library(tidyverse)
+library(survival)
+library(rms)
+library(broom)
+
+data_path  <- ""
+output_dir <- ""
+if (!dir.exists(output_dir)) dir.create(output_dir, recursive = TRUE)
+
+df <- read.csv(data_path, stringsAsFactors = FALSE)
+
+df <- df %>%
+  dplyr::mutate(
+    mortstat   = as.numeric(mortstat),
+    permth_int = as.numeric(permth_int),
+    across(c(age, bmi, waist_circumference, sbp, dbp, total_cholesterol,
+             fasting_blood_glucose, aspartate_aminotransferase, platelet,
+             alanine_aminotransferase, gamma_glutamyl_transferase,
+             total_bilirubin, creatinine), as.numeric)
+  )
+
+analysis_df <- df %>%
+  dplyr::filter(maf_5 >= 0)
+
+predictors <- c("age", "bmi", "waist_circumference", "sbp", "dbp",
+                "total_cholesterol", "fasting_blood_glucose",
+                "aspartate_aminotransferase", "platelet",
+                "alanine_aminotransferase", "gamma_glutamyl_transferase",
+                "total_bilirubin", "creatinine")
+
+model_data <- analysis_df %>%
+  dplyr::select(permth_int, mortstat, all_of(predictors)) %>%
+  tidyr::drop_na()
+
+cat(sprintf("Analysis sample size: %d\n", nrow(model_data)))
+cat(sprintf("Number of events: %d\n", sum(model_data$mortstat)))
+
+cox_formula <- as.formula(paste("Surv(permth_int, mortstat) ~",
+                                paste(predictors, collapse = " + ")))
+cox_model <- survival::coxph(cox_formula, data = model_data)
+print(summary(cox_model))
+
+ph_test <- survival::cox.zph(cox_model)
+print(ph_test)
+
+ph_test_table <- as.data.frame(ph_test$table)
+ph_test_table$variable <- rownames(ph_test_table)
+rownames(ph_test_table) <- NULL
+
+ph_test_table <- ph_test_table %>%
+  dplyr::mutate(violates_ph = ifelse(p < 0.05, "Yes", "No")) %>%
+  dplyr::select(variable, chisq, df, p, violates_ph)
+
+write.csv(ph_test_table,
+          file.path(output_dir, "ph_assumption_test.csv"),
+          row.names = FALSE)
+
+violating_vars <- ph_test_table$variable[ph_test_table$violates_ph == "Yes"]
+if (length(violating_vars) > 0) {
+  cat("Variables violating proportional hazards assumption (p < 0.05):\n")
+  print(violating_vars)
+} else {
+  cat("No variables violated proportional hazards assumption at alpha = 0.05.\n")
+}
+
+lm_formula <- as.formula(paste("permth_int ~", paste(predictors, collapse = " + ")))
+lm_fit <- lm(lm_formula, data = model_data)
+
+vif_values <- rms::vif(lm_fit)
+vif_table <- data.frame(variable = names(vif_values), VIF = as.numeric(vif_values)) %>%
+  dplyr::arrange(dplyr::desc(VIF))
+print(vif_table)
+
+write.csv(vif_table,
+          file.path(output_dir, "multicollinearity_vif.csv"),
+          row.names = FALSE)
+
+cox_tidy <- broom::tidy(cox_model, exponentiate = TRUE, conf.int = TRUE) %>%
+  dplyr::filter(term %in% predictors) %>%
+  dplyr::rename(HR = estimate) %>%
+  dplyr::mutate(term = as.character(term))
+
+display_order <- c("age", "bmi", "waist_circumference", "sbp", "dbp",
+                   "total_cholesterol", "fasting_blood_glucose",
+                   "aspartate_aminotransferase", "alanine_aminotransferase",
+                   "gamma_glutamyl_transferase", "platelet",
+                   "total_bilirubin", "creatinine")
+
+label_map <- c(
+  age                        = "Age",
+  bmi                        = "BMI",
+  waist_circumference        = "Waist Circumference",
+  sbp                        = "SBP",
+  dbp                        = "DBP",
+  total_cholesterol          = "Total Cholesterol",
+  fasting_blood_glucose      = "Fasting Blood Glucose",
+  aspartate_aminotransferase = "AST",
+  alanine_aminotransferase   = "ALT",
+  gamma_glutamyl_transferase = "GGT",
+  platelet                   = "Platelet",
+  total_bilirubin            = "Total Bilirubin",
+  creatinine                 = "Creatinine"
+)
+
+forest_df <- cox_tidy %>%
+  dplyr::filter(term %in% display_order) %>%
+  dplyr::mutate(ord = match(term, display_order)) %>%
+  dplyr::arrange(ord) %>%
+  dplyr::mutate(
+    label = unname(label_map[term]),
+    HR_CI = sprintf("%.2f (%.2f\u2013%.2f)", HR, conf.low, conf.high),
+    p_lab = ifelse(is.na(p.value), "",
+                   ifelse(p.value < 0.001, "<0.001", sprintf("%.3f", p.value))),
+    y = rev(dplyr::row_number())
+  ) %>%
+  dplyr::select(term, ord, label, HR, conf.low, conf.high, p.value, HR_CI, p_lab, y)
+
+write.csv(forest_df,
+          file.path(output_dir, "cox_model_results.csv"),
+          row.names = FALSE)
+
+n_row <- nrow(forest_df)
+
+x_lo <- min(forest_df$conf.low,  na.rm = TRUE) * 0.94
+x_hi <- max(forest_df$conf.high, na.rm = TRUE) * 1.05
+
+L <- log10(x_lo)
+R <- log10(x_hi)
+W <- R - L
+
+plot_in <- 2.10
+lab_in  <- 1.55
+hr_in   <- 1.40
+p_in    <- 0.55
+gap1    <- 0.18
+gap2    <- 0.30
+gap3    <- 0.28
+pad     <- 0.083
+
+alc <- (lab_in + gap1) / plot_in
+bc  <- (gap2 + hr_in) / plot_in
+cc  <- (gap2 + hr_in + gap3 + p_in) / plot_in
+aLc <- (pad + lab_in + gap1) / plot_in
+dc  <- cc + pad / plot_in
+
+x_var <- 10^(L - alc * W)
+x_hr  <- 10^(R + bc  * W)
+x_p   <- 10^(R + cc  * W)
+x_lim <- c(10^(L - aLc * W), 10^(R + dc * W))
+x_mid <- 10^((L + R) / 2)
+
+fig_w <- (aLc + 1 + dc) * plot_in
+fig_h <- 4.4
+
+y_axis  <- 0.32
+y_tick  <- 0.16
+y_lab   <- -0.18
+y_title <- -0.72
+y_hdr   <- n_row + 0.82
+y_top   <- n_row + 1.28
+y_bot   <- -1.02
+
+tick_vals <- sort(unique(c(signif(x_lo, 2), 1, signif(x_hi, 2))))
+tick_labs <- as.character(signif(tick_vals, 3))
+
+p_forest <- ggplot2::ggplot(forest_df) +
+  ggplot2::geom_errorbar(aes(x = HR, y = y, xmin = conf.low, xmax = conf.high),
+                         orientation = "y", width = 0,
+                         colour = "#3E79B8", linewidth = 0.85) +
+  ggplot2::geom_point(aes(x = HR, y = y), shape = 15, size = 2.3,
+                      colour = "#17457F") +
+  ggplot2::geom_text(aes(x = x_var, y = y, label = label),
+                     hjust = 0, size = 3.2, family = "serif") +
+  ggplot2::geom_text(aes(x = x_hr, y = y, label = HR_CI),
+                     hjust = 1, size = 3.2, family = "serif") +
+  ggplot2::geom_text(aes(x = x_p, y = y, label = p_lab),
+                     hjust = 1, size = 3.2, family = "serif") +
+  ggplot2::annotate("segment", x = 1, xend = 1, y = y_axis,
+                    yend = n_row + 0.55, colour = "grey80", linewidth = 0.3) +
+  ggplot2::annotate("segment", x = x_lo, xend = x_hi, y = y_axis,
+                    yend = y_axis, colour = "grey25", linewidth = 0.45) +
+  ggplot2::annotate("segment", x = tick_vals, xend = tick_vals, y = y_axis,
+                    yend = y_tick, colour = "grey25", linewidth = 0.45) +
+  ggplot2::annotate("text", x = tick_vals, y = y_lab, label = tick_labs,
+                    size = 2.5, family = "serif", colour = "grey20") +
+  ggplot2::annotate("text", x = x_mid, y = y_title, label = "Hazard Ratio",
+                    size = 2.8, family = "serif", colour = "grey15") +
+  ggplot2::annotate("text", x = x_var, y = y_hdr, label = "Variable",
+                    hjust = 0, fontface = "bold", size = 3.2, family = "serif") +
+  ggplot2::annotate("text", x = x_hr, y = y_hdr, label = "HR (95% CI)",
+                    hjust = 1, fontface = "bold", size = 3.2, family = "serif") +
+  ggplot2::annotate("text", x = x_p, y = y_hdr, label = "P Value",
+                    hjust = 1, fontface = "bold", size = 3.2, family = "serif") +
+  ggplot2::scale_x_log10(limits = x_lim, expand = c(0, 0)) +
+  ggplot2::scale_y_continuous(limits = c(y_bot, y_top), expand = c(0, 0)) +
+  ggplot2::theme_void(base_size = 11) +
+  ggplot2::theme(
+    plot.background = ggplot2::element_rect(fill = "white", colour = NA),
+    plot.margin     = ggplot2::margin(8, 0, 8, 0)
+  )
+
+print(p_forest)
+
+ggplot2::ggsave(file.path(output_dir, "forest_plot.pdf"), p_forest,
+                width = fig_w, height = fig_h, device = cairo_pdf)
+ggplot2::ggsave(file.path(output_dir, "forest_plot.png"), p_forest,
+                width = fig_w, height = fig_h, dpi = 300, bg = "white")
+
+c_fit    <- survival::concordance(cox_model)
+c_index  <- as.numeric(c_fit$concordance)
+se       <- sqrt(as.numeric(c_fit$var))
+lower_ci <- c_index - 1.96 * se
+upper_ci <- c_index + 1.96 * se
+
+cat(sprintf("C-index: %.3f (95%% CI: %.3f - %.3f)\n", c_index, lower_ci, upper_ci))
+
+c_index_table <- data.frame(C_index = c_index, Lower_CI = lower_ci, Upper_CI = upper_ci)
+write.csv(c_index_table, file.path(output_dir, "c_index.csv"), row.names = FALSE)
