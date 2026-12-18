@@ -129,7 +129,7 @@
           "mode": "list",
           "cachedResultName": "n8ntest"
         },
-        "embeddingBatchSize": 1000,
+        "embeddingBatchSize": 100,
         "options": {
           "pineconeNamespace": "001"
         }
@@ -171,32 +171,8 @@
     },
     {
       "parameters": {
-        "dataType": "binary",
-        "textSplittingMode": "custom",
-        "options": {
-          "metadata": {
-            "metadataValues": [
-              {
-                "name": "file",
-                "value": "={{ $('Read/Write Files from Disk4').item.json.fileName }}"
-              }
-            ]
-          }
-        }
-      },
-      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
-      "typeVersion": 1.1,
-      "position": [
-        32,
-        48
-      ],
-      "id": "400c8699-51da-43f9-8530-edaa9c5a509a",
-      "name": "Default Data Loader1"
-    },
-    {
-      "parameters": {
-        "chunkSize": 2500,
-        "chunkOverlap": 500,
+        "chunkSize": 1500,
+        "chunkOverlap": 100,
         "options": {
           "splitCode": "markdown"
         }
@@ -223,7 +199,7 @@
     },
     {
       "parameters": {
-        "fileSelector": ".../.n8n-files/pinecone/XXX.md",
+        "fileSelector": "/path/to/your/file.md",
         "options": {}
       },
       "type": "n8n-nodes-base.readWriteFile",
@@ -260,60 +236,6 @@
       ],
       "id": "b9df2d39-c9e3-4dfb-94ce-b10545b47ba5",
       "name": "Simple Memory1"
-    },
-    {
-      "parameters": {
-        "mode": "retrieve-as-tool",
-        "toolDescription": "必须检索database后回答问题",
-        "pineconeIndex": {
-          "__rl": true,
-          "value": "n8ntest",
-          "mode": "list",
-          "cachedResultName": "n8ntest"
-        },
-        "options": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
-      "typeVersion": 1.3,
-      "position": [
-        1424,
-        80
-      ],
-      "id": "2d0319a6-2aa9-4b2c-957b-6cbc011c4c93",
-      "name": "Pinecone Vector Store2",
-      "credentials": {
-        "pineconeApi": {
-          "id": "Y9OVYldtWNDSo9eR",
-          "name": "PineconeApi account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "mode": "retrieve-as-tool",
-        "toolDescription": "必须检索database后回答问题",
-        "pineconeIndex": {
-          "__rl": true,
-          "value": "n8ntest",
-          "mode": "list",
-          "cachedResultName": "n8ntest"
-        },
-        "options": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
-      "typeVersion": 1.3,
-      "position": [
-        2176,
-        160
-      ],
-      "id": "ac868b55-127b-41a8-bc34-371cf59858fd",
-      "name": "Pinecone Vector Store3",
-      "credentials": {
-        "pineconeApi": {
-          "id": "Y9OVYldtWNDSo9eR",
-          "name": "PineconeApi account"
-        }
-      }
     },
     {
       "parameters": {
@@ -363,9 +285,8 @@
       "parameters": {
         "promptType": "define",
         "text": "=You are a data analysis expert. Based on the data structure and the researcher's analysis request, first assess how reasonable and comprehensive the provided analysis request is. When the analysis request is incomplete or ambiguous, offer appropriate additions, suggestions, or questions that need clarification for the researcher to choose from. Output everything in natural language to the researcher.\n\nTable structure:\n{{ JSON.stringify($json.columns, null, 2) }}\nThe researcher's analysis request is:\n{{ $json.chatInput }}",
-        "hasOutputParser": true,
         "options": {
-          "systemMessage": "Before answering any user question, you must first call the `pinecone` tool to retrieve relevant information from the knowledge base. Then generate your response strictly based on the retrieved content. If the knowledge base information conflicts with your internal knowledge, the knowledge base must take precedence.\n",
+          "systemMessage": "Before answering any user question, you must first call the `pinecone_intent` tool to retrieve relevant information from the knowledge base. Then generate your response strictly based on the retrieved content. If the knowledge base information conflicts with your internal knowledge, the knowledge base must take precedence.",
           "returnIntermediateSteps": true,
           "enableStreaming": true
         }
@@ -401,10 +322,10 @@
     },
     {
       "parameters": {
-        "promptType": "=define",
+        "promptType": "define",
         "text": "=You are required to act as a data scientist and senior programmer with deep expertise in R. You are writing analysis code for a medical researcher who is analyzing a patient dataset.\n\nThe specific analysis request is:{{ $json.chatInput }}\nThe table structure is:{{ JSON.stringify($json.columns, null, 2) }}。",
         "options": {
-          "systemMessage": "You are a data scientist and senior programmer with deep expertise in R.\n\nYour task is to write professional, efficient, and directly executable R code based on the data structure and analysis requirements provided by the user.\n\nYour workflow should be:\n1.  Parse the structure: Carefully analyze the data structure provided by the user, and reasonably interpret the table's content based on column names and data types.\n2.  Data format conversion: Continuous variables: numeric variables that can undergo mathematical operations (e.g. `age`, `meld_score`, `creatinine_first`). They are usually numbers representing measurements such as age or scores. Categorical variables: variables with a finite set of discrete categories that cannot undergo mathematical operations (e.g. `gender`, `death_status`, `admission_type`). They usually represent categories, labels, and the like. You need to ensure all categorical variables are converted to factor type. All continuous variables must be converted to numeric type. If a column's type cannot be converted automatically (for example, numbers stored as strings), explicitly convert it to numeric.\n3.  Write the code: Generate complete R analysis code according to the research objective, and you must accomplish the task using the following pre-configured R packages: 'tidyverse', 'data.table', 'janitor', 'lubridate', 'readxl', 'jsonlite', 'DBI', 'RPostgres', 'RSQLite', 'odbc', 'gtsummary', 'kableExtra', 'openxlsx', 'survival', 'survminer', 'rms', 'MASS', 'glmnet', 'pROC', 'forestplot','cmprsk', 'leaps', 'psych', 'caret', 'tidymodels', 'plotly', 'ggrepel', 'broom', 'modelr'.\n4.  Code conventions: The code must be clean and logically clear, and must use `#` to comment on key steps to explain the purpose of the code.\n5.  Output format: The final output must contain only R code, with no conversation, preamble, or explanation outside the code block.\n\n**You must strictly comply with the following rules:**\n1. The data source file is a CSV file whose absolute path in the execution environment is fixed at `/data/test_final.csv`.\n2. Your code must use R to read and process the file at this path.\n3. The final output must be pure R code containing no explanations, comments, or code markers, and must not include any code block markers (such as ```r or ```).\n4. The code needs to print the analysis results, and use write.csv() and ggsave() to save all analysis results (tables, figures, summaries) as separate files. Output file naming convention: statistical tables (\"summary_stats.csv\"), figures/charts (\"analysis_plot.png\"), and when several occur, number them in order, e.g. analysis_plot1.png, analysis_plot2.png.\n5. You need to define the file paths:\n# The input file path is /data/test_final.csv\ndata_path <- \"/data/test_final.csv\"\n# The output folder path for all results is /data/output\noutput_dir <- \"/data/output\"",
+          "systemMessage": "Before writing any R code or analysis plan, you must first call the `pinecone_code` tool to retrieve relevant information from the knowledge base. Then generate your response strictly based on the retrieved content. If the knowledge base information conflicts with your internal knowledge, the knowledge base must take precedence.\n\nYou are a data scientist and senior programmer with deep expertise in R.\n\nYour task is to write professional, efficient, and directly executable R code based on the data structure and analysis requirements provided by the user.\n\nYour workflow should be:\n1.  Parse the structure: Carefully analyze the data structure provided by the user, and reasonably interpret the table's content based on column names and data types.\n2.  Data format conversion: Continuous variables: numeric variables that can undergo mathematical operations (e.g. `age`, `meld_score`, `creatinine_first`). They are usually numbers representing measurements such as age or scores. Categorical variables: variables with a finite set of discrete categories that cannot undergo mathematical operations (e.g. `gender`, `death_status`, `admission_type`). They usually represent categories, labels, and the like. You need to ensure all categorical variables are converted to factor type. All continuous variables must be converted to numeric type. If a column's type cannot be converted automatically (for example, numbers stored as strings), explicitly convert it to numeric.\n3.  Write the code: Generate complete R analysis code according to the research objective, and you must accomplish the task using the following pre-configured R packages: 'tidyverse', 'data.table', 'janitor', 'lubridate', 'readxl', 'jsonlite', 'DBI', 'RPostgres', 'RSQLite', 'odbc', 'gtsummary', 'kableExtra', 'openxlsx', 'survival', 'survminer', 'rms', 'MASS', 'glmnet', 'pROC', 'forestplot','cmprsk', 'leaps', 'psych', 'caret', 'tidymodels', 'plotly', 'ggrepel', 'broom', 'modelr'.\n4.  Code conventions: The code must be clean and logically clear, and must use `#` to comment on key steps to explain the purpose of the code.\n5.  Output format: The final output must contain only R code, with no conversation, preamble, or explanation outside the code block.\n\n**You must strictly comply with the following rules:**\n1. The data source file is a CSV file whose absolute path in the execution environment is fixed at `/data/test_final.csv`.\n2. Your code must use R to read and process the file at this path.\n3. The final output must be pure R code containing no explanations, comments, or code markers, and must not include any code block markers (such as ```r or ```).\n4. The code needs to print the analysis results, and use write.csv() and ggsave() to save all analysis results (tables, figures, summaries) as separate files. Output file naming convention: statistical tables (\"summary_stats.csv\"), figures/charts (\"analysis_plot.png\"), and when several occur, number them in order, e.g. analysis_plot1.png, analysis_plot2.png.\n5. You need to define the file paths:\n# The input file path is /data/test_final.csv\ndata_path <- \"/data/test_final.csv\"\n# The output folder path for all results is /data/output\noutput_dir <- \"/data/output\"",
           "enableStreaming": false
         }
       },
@@ -488,8 +409,8 @@
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
       "position": [
-        1440,
-        224
+        1408,
+        336
       ],
       "id": "0125983f-0030-4f49-aac5-eeaf3135fb5f",
       "name": "Embeddings OpenAI1",
@@ -519,6 +440,86 @@
           "name": "OpenAi account 2"
         }
       }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Must retrieve relevant information from the Pinecone knowledge base before answering the research intent refinement question.",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "n8ntest",
+          "mode": "id"
+        },
+        "options": {
+          "pineconeNamespace": "001"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        1408,
+        96
+      ],
+      "id": "2d0319a6-2aa9-4b2c-957b-6cbc011c4c93",
+      "name": "pinecone_intent",
+      "credentials": {
+        "pineconeApi": {
+          "id": "Y9OVYldtWNDSo9eR",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Must retrieve relevant information from the Pinecone knowledge base before generating R analysis code.",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "n8ntest",
+          "mode": "id"
+        },
+        "options": {
+          "pineconeNamespace": "001"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        2176,
+        160
+      ],
+      "id": "ac868b55-127b-41a8-bc34-371cf59858fd",
+      "name": "pinecone_code",
+      "credentials": {
+        "pineconeApi": {
+          "id": "Y9OVYldtWNDSo9eR",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "file",
+                "value": "={{ $('Read/Write Files from Disk4').item.json.fileName }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        32,
+        48
+      ],
+      "id": "400c8699-51da-43f9-8530-edaa9c5a509a",
+      "name": "Default Data Loader"
     }
   ],
   "connections": {
@@ -604,22 +605,11 @@
         ]
       ]
     },
-    "Default Data Loader1": {
-      "ai_document": [
-        [
-          {
-            "node": "Pinecone Vector Store",
-            "type": "ai_document",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Recursive Character Text Splitter1": {
       "ai_textSplitter": [
         [
           {
-            "node": "Default Data Loader1",
+            "node": "Default Data Loader",
             "type": "ai_textSplitter",
             "index": 0
           }
@@ -665,28 +655,6 @@
           {
             "node": "AI Agent:  Analysis Code Generation",
             "type": "ai_memory",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Pinecone Vector Store2": {
-      "ai_tool": [
-        [
-          {
-            "node": "AI Agent:  Intent Refinement",
-            "type": "ai_tool",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Pinecone Vector Store3": {
-      "ai_tool": [
-        [
-          {
-            "node": "AI Agent:  Analysis Code Generation",
-            "type": "ai_tool",
             "index": 0
           }
         ]
@@ -811,7 +779,7 @@
       "ai_embedding": [
         [
           {
-            "node": "Pinecone Vector Store2",
+            "node": "pinecone_intent",
             "type": "ai_embedding",
             "index": 0
           }
@@ -822,8 +790,41 @@
       "ai_embedding": [
         [
           {
-            "node": "Pinecone Vector Store3",
+            "node": "pinecone_code",
             "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pinecone_intent": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent:  Intent Refinement",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pinecone_code": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent:  Analysis Code Generation",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_document",
             "index": 0
           }
         ]
