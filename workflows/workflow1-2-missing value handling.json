@@ -1,30 +1,14 @@
 {
   "nodes": [
     {
-      "parameters": {
-        "options": {
-          "responseMode": "responseNodes"
-        }
-      },
-      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
-      "typeVersion": 1.3,
-      "position": [
-        704,
-        608
-      ],
-      "id": "bbc4d3fb-c8f0-4359-917c-550c812ad501",
-      "name": "Input your target variable",
-      "webhookId": "07a7f192-c46c-41ce-b6d0-fba78c1a6ee4"
-    },
-    {
       "parameters": {},
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
       "position": [
-        1536,
-        832
+        208,
+        272
       ],
-      "id": "60c85836-8b8e-4c95-8d04-536bf965ed89",
+      "id": "3a06e7ae-dd69-4806-9677-f827f6727987",
       "name": "Simple Memory1"
     },
     {
@@ -36,10 +20,10 @@
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
       "position": [
-        1280,
-        624
+        -48,
+        64
       ],
-      "id": "84cacff6-c3e2-4c5b-9bbb-2ccab4fe17e9",
+      "id": "7830fb64-b3a3-426f-8d18-0493cd45ff30",
       "name": "Merge"
     },
     {
@@ -49,24 +33,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1120,
-        672
+        -208,
+        112
       ],
-      "id": "a224614c-25b8-43f4-8cf7-71ef0c62a7d0",
+      "id": "a6bb0ca2-3c41-4f98-8989-eef9a339d48d",
       "name": "Variable Extraction1"
-    },
-    {
-      "parameters": {
-        "jsCode": "const allItems = $input.all();\nif (allItems.length === 0) return [];\n\n\nconst missingPatterns = [\n  '', 'null', 'undefined', 'nan', 'none', 'na', 'nil',\n  'NULL', 'UNDEFINED', 'NAN', 'NONE', 'NA', 'NIL',\n  'Null', 'Undefined', 'Nan', 'None', 'Na', 'Nil',\n  'N/A', 'n/a', '#N/A', '#NA', '#NULL', '#VALUE!', '#REF!', '#DIV/0!', '#NAME?',\n  'missing', 'MISSING', 'Missing', 'absent', 'ABSENT', 'Absent','NotDone',\n  'void', 'VOID', 'Void', 'empty', 'EMPTY', 'Empty',\n  'unknown', 'UNKNOWN', 'Unknown', 'not available', 'NOT AVAILABLE', 'Not Available',\n  '\\\\N', '(null)', '(NULL)', '(undefined)', '(none)',\n  '-', '--', '---', '.', '..', '...', \n  '-1', '-999', '-9999',\n  ' ', '　', '\\t', '\\n', '\\r',\n  '空', '空值', '缺失', '无', '未知', '未填写', '未提供', '不适用',\n  'vacío', 'VACÍO', 'nulo', 'NULO', 'manquant', 'MANQUANT'\n];\n\nconst missingRegexPatterns = [\n  /^\\s*$/, /^null$/i, /^nan$/i, /^none$/i, /^na$/i, /^n\\/a$/i,\n  /^undefined$/i, /^missing$/i, /^#n\\/?a$/i, /^\\?+$/, /^-+$/,\n  /^\\.+$/, /^\\*+$/, /^\\\\n$/i, /^\\(null\\)$/i, /^\\(none\\)$/i,\n];\n\n\nfunction isValueMissing(val) {\n  if (val === null || val === undefined) return true;\n  const strVal = String(val).trim();\n  if (missingPatterns.includes(strVal)) return true;\n  return missingRegexPatterns.some(regex => regex.test(strVal));\n}\n\n\nlet criticalVariables = [];\ntry {\n  const firstItemOutput = allItems[0].json.output;\n  if (firstItemOutput) {\n    const mappingContent = JSON.parse(firstItemOutput);\n    const mapping = mappingContent.mapping;\n    criticalVariables = Object.keys(mapping).filter(key => mapping[key] === \"critical\");\n  }\n} catch (e) {\n  console.error(\"Mapping 解析失败:\", e);\n}\n\n\nconst processedResults = [];\n\nfor (const item of allItems) {\n \n  const row = { ...item.json };\n\n \n  delete row.output;\n\n\n  const isRowValid = criticalVariables.every(key => {\n    if (!(key in row)) return false; \n    return !isValueMissing(row[key]);\n  });\n\n\n  if (isRowValid) {\n    processedResults.push({ json: row });\n  }\n}\n\n\nreturn processedResults;"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1856,
-        736
-      ],
-      "id": "4eac15cf-3b3b-479b-8cfa-fc006a80acfc",
-      "name": "Missing Value Handling1"
     },
     {
       "parameters": {
@@ -77,10 +48,10 @@
       "type": "n8n-nodes-base.convertToFile",
       "typeVersion": 1.1,
       "position": [
-        2016,
-        736
+        688,
+        176
       ],
-      "id": "e904ed40-292e-4096-807f-be944930e823",
+      "id": "a15e2c16-48e7-4a97-9e06-571488111f41",
       "name": "Convert to File1"
     },
     {
@@ -90,10 +61,10 @@
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
       "position": [
-        976,
-        752
+        -352,
+        192
       ],
-      "id": "c9e3b7a8-8d65-4f7c-bb91-afd05ffde4dc",
+      "id": "fbc5a053-7a48-4775-8439-8b29acdc5795",
       "name": "Extract from File1"
     },
     {
@@ -107,10 +78,10 @@
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
       "position": [
-        1712,
-        736
+        384,
+        176
       ],
-      "id": "9bd7169e-fd86-496e-9b65-43cbd498e3c4",
+      "id": "45068397-1440-4156-9d7f-ab4cf7ee240a",
       "name": "Merge3"
     },
     {
@@ -121,10 +92,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
       "typeVersion": 1,
       "position": [
-        1408,
-        832
+        80,
+        272
       ],
-      "id": "69b8e28f-11bf-4a6a-a03f-8b52b5cd598f",
+      "id": "f4f3e08d-ec12-4dc2-9983-e052f876895c",
       "name": "DeepSeek Chat Model1",
       "credentials": {
         "deepSeekApi": {
@@ -145,10 +116,10 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2.2,
       "position": [
-        1408,
-        624
+        80,
+        64
       ],
-      "id": "25421b7a-4986-4453-b325-0355109ef070",
+      "id": "469db8d0-9450-4ac4-9a26-51e91daa925e",
       "name": "AI Agent1"
     },
     {
@@ -159,10 +130,10 @@
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1,
       "position": [
-        832,
-        752
+        -496,
+        192
       ],
-      "id": "166b4c92-940e-4c9e-9903-fb6b9fec1357",
+      "id": "318abab5-c6c8-4154-811c-aa9a9162f497",
       "name": "Read Files1",
       "alwaysOutputData": true
     },
@@ -177,30 +148,56 @@
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1,
       "position": [
-        2144,
-        736
+        816,
+        176
       ],
-      "id": "0948f82d-6f9f-4bde-828b-0688fa7947bc",
+      "id": "96292b4a-52c0-40a8-b5e8-3bf849a35cab",
       "name": "Write Files1"
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "responseNodes"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -656,
+        48
+      ],
+      "id": "b5f800cd-62d4-4dd6-81c5-fd2045b34732",
+      "name": "Input your target variable",
+      "webhookId": "07a7f192-c46c-41ce-b6d0-fba78c1a6ee4"
+    },
+    {
+      "parameters": {
+        "jsCode": "const allItems = $input.all();\nif (allItems.length === 0) return [];\n\n\nconst missingPatterns = [\n  '', 'null', 'undefined', 'nan', 'none', 'na', 'nil',\n  'NULL', 'UNDEFINED', 'NAN', 'NONE', 'NA', 'NIL',\n  'Null', 'Undefined', 'Nan', 'None', 'Na', 'Nil',\n  'N/A', 'n/a', '#N/A', '#NA', '#NULL', '#VALUE!', '#REF!', '#DIV/0!', '#NAME?',\n  'missing', 'MISSING', 'Missing', 'absent', 'ABSENT', 'Absent','NotDone',\n  'void', 'VOID', 'Void', 'empty', 'EMPTY', 'Empty',\n  'unknown', 'UNKNOWN', 'Unknown', 'not available', 'NOT AVAILABLE', 'Not Available',\n  '\\\\N', '(null)', '(NULL)', '(undefined)', '(none)',\n  '-', '--', '---', '.', '..', '...', \n  '-1', '-999', '-9999',\n  ' ', '　', '\\t', '\\n', '\\r',\n  '空', '空值', '缺失', '无', '未知', '未填写', '未提供', '不适用',\n  'vacío', 'VACÍO', 'nulo', 'NULO', 'manquant', 'MANQUANT'\n];\n\nconst missingRegexPatterns = [\n  /^\\s*$/, /^null$/i, /^nan$/i, /^none$/i, /^na$/i, /^n\\/a$/i,\n  /^undefined$/i, /^missing$/i, /^#n\\/?a$/i, /^\\?+$/, /^-+$/,\n  /^\\.+$/, /^\\*+$/, /^\\\\n$/i, /^\\(null\\)$/i, /^\\(none\\)$/i,\n];\n\n\nfunction isValueMissing(val) {\n  if (val === null || val === undefined) return true;\n  const strVal = String(val).trim();\n  if (missingPatterns.includes(strVal)) return true;\n  return missingRegexPatterns.some(regex => regex.test(strVal));\n}\n\n\nlet criticalVariables = [];\ntry {\n  const firstItemOutput = allItems[0].json.output;\n  if (firstItemOutput) {\n    const mappingContent = JSON.parse(firstItemOutput);\n    const mapping = mappingContent.mapping;\n    criticalVariables = Object.keys(mapping).filter(key => mapping[key] === \"critical\");\n  }\n} catch (e) {\n  console.error(\"Mapping 解析失败:\", e);\n}\n\n\nconst processedResults = [];\n\nfor (const item of allItems) {\n \n  const row = { ...item.json };\n\n \n  delete row.output;\n\n\n  const isRowValid = criticalVariables.every(key => {\n    if (!(key in row)) return false; \n    return !isValueMissing(row[key]);\n  });\n\n\n  if (isRowValid) {\n    processedResults.push({ json: row });\n  }\n}\n\n\nreturn processedResults;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        176
+      ],
+      "id": "5c2034cb-b910-48f2-b565-34308ffa8cc9",
+      "name": "Missing Value Handling2"
+    },
+    {
+      "parameters": {
+        "jsCode": "// --- 0. 可配置参数 ---\nconst MISSING_THRESHOLD = 0.15; // 15%，可自由调整\nconst CONTINUOUS_VARIABLES = []; // 可显式指定连续变量，例如 ['age', 'bmi', 'sbp']\nconst CATEGORICAL_VARIABLES = []; // 可显式指定分类变量，例如 ['sex', 'race']\n\n// --- 1. 获取所有输入项 ---\nconst allItems = $input.all();\nif (allItems.length === 0) return [];\n\n// --- 2. 缺失值检测 ---\nconst missingPatterns = [\n  '', 'null', 'undefined', 'nan', 'none', 'na', 'nil',\n  'NULL', 'UNDEFINED', 'NAN', 'NONE', 'NA', 'NIL',\n  'Null', 'Undefined', 'Nan', 'None', 'Na', 'Nil',\n  'N/A', 'n/a', '#N/A', '#NA', '#NULL', '#VALUE!', '#REF!', '#DIV/0!', '#NAME?',\n  'missing', 'MISSING', 'Missing', 'absent', 'ABSENT', 'Absent', 'NotDone',\n  'void', 'VOID', 'Void', 'empty', 'EMPTY', 'Empty',\n  'unknown', 'UNKNOWN', 'Unknown', 'not available', 'NOT AVAILABLE', 'Not Available',\n  '\\\\N', '(null)', '(NULL)', '(undefined)', '(none)',\n  '-', '--', '---', '.', '..', '...',\n  '-1', '-999', '-9999',\n  ' ', '　', '\\t', '\\n', '\\r',\n  '空', '空值', '缺失', '无', '未知', '未填写', '未提供', '不适用',\n  'vacío', 'VACÍO', 'nulo', 'NULO', 'manquant', 'MANQUANT'\n];\n\nconst missingRegexPatterns = [\n  /^\\s*$/, /^null$/i, /^nan$/i, /^none$/i, /^na$/i, /^n\\/a$/i,\n  /^undefined$/i, /^missing$/i, /^#n\\/?a$/i, /^\\?+$/, /^-+$/,\n  /^\\.+$/, /^\\*+$/, /^\\\\n$/i, /^\\(null\\)$/i, /^\\(none\\)$/i\n];\n\nfunction isValueMissing(val) {\n  if (val === null || val === undefined) return true;\n  const strVal = String(val).trim();\n  if (missingPatterns.includes(strVal)) return true;\n  return missingRegexPatterns.some(regex => regex.test(strVal));\n}\n\n// --- 3. 提取 mapping 配置 ---\nlet mapping = {};\nlet targetVariables = [];\n\ntry {\n  const firstItemOutput = allItems[0].json.output;\n  if (firstItemOutput) {\n    const mappingContent = typeof firstItemOutput === 'string'\n      ? JSON.parse(firstItemOutput)\n      : firstItemOutput;\n\n    mapping = mappingContent.mapping || mappingContent;\n\n    // 沿用选项二口径：target variables = mapping 中标记为 critical 的变量\n    targetVariables = Object.keys(mapping).filter(key => {\n      const v = mapping[key];\n      return v === 'critical' ||\n        (v && typeof v === 'object' && (v.role === 'critical' || v.critical === true));\n    });\n  }\n} catch (e) {\n  console.error('Mapping 解析失败:', e);\n}\n\n// --- 4. 整理所有行，并删除 output 字段 ---\nconst rows = allItems.map(item => {\n  const row = { ...item.json };\n  delete row.output;\n  return row;\n});\n\nconst totalRows = rows.length;\n\n// --- 5. 计算每个 target variable 的缺失率，并分流 ---\nconst highMissingVars = []; // 缺失率 >= 15%，删除该变量缺失的病例\nconst lowMissingVars = [];  // 缺失率 < 15%，进行简单插补\nconst missingRates = {};\n\nfor (const v of targetVariables) {\n  let missCount = 0;\n  for (const row of rows) {\n    if (!(v in row) || isValueMissing(row[v])) {\n      missCount++;\n    }\n  }\n\n  const rate = totalRows > 0 ? missCount / totalRows : 0;\n  missingRates[v] = rate;\n\n  if (rate >= MISSING_THRESHOLD) {\n    highMissingVars.push(v);\n  } else {\n    lowMissingVars.push(v);\n  }\n}\n\n// --- 6. 对 >=15% 缺失的变量：删除该变量缺失的病例 ---\nlet keptRows = rows.filter(row =>\n  highMissingVars.every(v => (v in row) && !isValueMissing(row[v]))\n);\n\n// --- 7. 变量类型推断 / 获取 ---\nfunction inferVariableType(variable, dataRows) {\n  if (CONTINUOUS_VARIABLES.includes(variable)) return 'continuous';\n  if (CATEGORICAL_VARIABLES.includes(variable)) return 'categorical';\n\n  // 如果 mapping 里带 type 元数据，优先使用\n  const meta = mapping[variable];\n  if (meta && typeof meta === 'object') {\n    const t = String(meta.type || meta.dataType || '').toLowerCase();\n    if (['continuous', 'numeric', 'number'].includes(t)) return 'continuous';\n    if (['categorical', 'binary', 'category'].includes(t)) return 'categorical';\n  }\n\n  // 否则用简单启发式：全部可转为数字且唯一值较多 -> continuous，否则 categorical\n  const vals = dataRows\n    .map(r => r[variable])\n    .filter(v => !isValueMissing(v));\n\n  if (vals.length === 0) return 'categorical';\n\n  const numeric = vals.every(v => {\n    const s = String(v).trim().replace(/,/g, '');\n    return s !== '' && Number.isFinite(Number(s));\n  });\n\n  if (!numeric) return 'categorical';\n\n  const uniqueCount = new Set(vals.map(v => String(v).trim())).size;\n  return uniqueCount > 10 ? 'continuous' : 'categorical';\n}\n\nfunction getMode(values) {\n  const counts = new Map();\n  let bestValue = values[0];\n  let bestCount = 0;\n\n  for (const val of values) {\n    const key = String(val).trim();\n    const c = (counts.get(key) || 0) + 1;\n    counts.set(key, c);\n\n    if (c > bestCount) {\n      bestCount = c;\n      bestValue = val;\n    }\n  }\n\n  return bestValue;\n}\n\nfunction getMedian(values) {\n  const nums = values\n    .map(v => Number(String(v).trim().replace(/,/g, '')))\n    .filter(n => Number.isFinite(n));\n\n  if (nums.length === 0) return null;\n\n  nums.sort((a, b) => a - b);\n  const mid = Math.floor(nums.length / 2);\n\n  if (nums.length % 2 === 1) return nums[mid];\n  return (nums[mid - 1] + nums[mid]) / 2;\n}\n\n// --- 8. 对 <15% 缺失的变量：简单插补 ---\nfor (const v of lowMissingVars) {\n  const type = inferVariableType(v, keptRows);\n\n  const nonMissingValues = keptRows\n    .map(r => r[v])\n    .filter(val => !isValueMissing(val));\n\n  if (nonMissingValues.length === 0) {\n    // 删除高缺失变量后该列全缺失，无法插补；保持原样\n    continue;\n  }\n\n  let fillValue;\n\n  if (type === 'continuous') {\n    const median = getMedian(nonMissingValues);\n    fillValue = median !== null ? median : getMode(nonMissingValues);\n  } else {\n    fillValue = getMode(nonMissingValues);\n  }\n\n  for (const row of keptRows) {\n    if (!(v in row) || isValueMissing(row[v])) {\n      row[v] = fillValue;\n    }\n  }\n}\n\n// --- 9. 返回结果 ---\nreturn keptRows.map(row => ({ json: row }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        16
+      ],
+      "id": "3edd3483-2a0f-46d1-85c5-4d46f30e0dc5",
+      "name": "Missing Value Handling1"
     }
   ],
   "connections": {
-    "Input your target variable": {
-      "main": [
-        [
-          {
-            "node": "Read Files1",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Merge",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Simple Memory1": {
       "ai_memory": [
         [
@@ -230,17 +227,6 @@
             "node": "Merge",
             "type": "main",
             "index": 1
-          }
-        ]
-      ]
-    },
-    "Missing Value Handling1": {
-      "main": [
-        [
-          {
-            "node": "Convert to File1",
-            "type": "main",
-            "index": 0
           }
         ]
       ]
@@ -276,7 +262,7 @@
       "main": [
         [
           {
-            "node": "Missing Value Handling1",
+            "node": "Missing Value Handling2",
             "type": "main",
             "index": 0
           }
@@ -310,6 +296,33 @@
         [
           {
             "node": "Extract from File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input your target variable": {
+      "main": [
+        [
+          {
+            "node": "Read Files1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Missing Value Handling2": {
+      "main": [
+        [
+          {
+            "node": "Convert to File1",
             "type": "main",
             "index": 0
           }
